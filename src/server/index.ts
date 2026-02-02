@@ -1,4 +1,6 @@
-import { createServer } from 'http';
+import { createServer, IncomingMessage, ServerResponse } from 'http';
+import { spawn } from 'child_process';
+import path from 'path';
 import next from 'next';
 import { Server as SocketIOServer } from 'socket.io';
 import { setupSocketHandlers } from './socket/handlers';
@@ -7,25 +9,82 @@ const dev = process.env.NODE_ENV !== 'production';
 const hostname = '0.0.0.0';
 const port = parseInt(process.env.PORT || '3000', 10);
 
-const app = next({ dev, hostname, port });
-const handle = app.getRequestHandler();
+let nextReady = false;
+let handleRequest: (req: IncomingMessage, res: ServerResponse) => void;
 
-app.prepare().then(() => {
-  const httpServer = createServer((req, res) => {
-    handle(req, res);
-  });
+const httpServer = createServer((req, res) => {
+  if (req.url === '/healthz') {
+    res.writeHead(200, { 'Content-Type': 'text/plain' });
+    res.end('ok');
+    return;
+  }
 
-  const io = new SocketIOServer(httpServer, {
-    cors: { origin: '*' },
-    path: '/socket.io',
-  });
+  if (nextReady && handleRequest) {
+    handleRequest(req, res);
+    return;
+  }
 
-  // Make io accessible to API routes
-  (globalThis as any).__socketIO = io;
-
-  setupSocketHandlers(io);
-
-  httpServer.listen(port, hostname, () => {
-    console.log(`> Clawnchpad running on http://${hostname}:${port}`);
-  });
+  res.writeHead(503, { 'Content-Type': 'text/plain' });
+  res.end('Service starting...');
 });
+
+httpServer.listen(port, hostname, () => {
+  console.log(`> HTTP server listening on http://${hostname}:${port} (healthcheck ready)`);
+  initialize();
+});
+
+async function initialize(): Promise<void> {
+  try {
+    await runPrismaDbPush();
+
+    console.log('> Preparing Next.js...');
+    const app = next({ dev, hostname, port });
+    const handle = app.getRequestHandler();
+    await app.prepare();
+    console.log('> Next.js ready');
+
+    const io = new SocketIOServer(httpServer, {
+      cors: { origin: '*' },
+      path: '/socket.io',
+    });
+
+    (globalThis as any).__socketIO = io;
+    setupSocketHandlers(io);
+
+    handleRequest = (req, res) => handle(req, res);
+    nextReady = true;
+
+    console.log(`> Clawnchpad fully ready on http://${hostname}:${port}`);
+  } catch (err) {
+    console.error('Fatal initialization error:', err);
+    process.exit(1);
+  }
+}
+
+function runPrismaDbPush(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const prismaCli = path.join(
+      process.cwd(), 'prisma_cli', 'node_modules', 'prisma', 'build', 'index.js'
+    );
+
+    console.log('> Running prisma db push...');
+
+    const child = spawn('node', [prismaCli, 'db', 'push', '--accept-data-loss'], {
+      stdio: 'inherit',
+      env: { ...process.env },
+    });
+
+    child.on('close', (code) => {
+      if (code === 0) {
+        console.log('> Prisma db push completed successfully');
+        resolve();
+      } else {
+        reject(new Error(`prisma db push exited with code ${code}`));
+      }
+    });
+
+    child.on('error', (err) => {
+      reject(new Error(`Failed to spawn prisma db push: ${err.message}`));
+    });
+  });
+}
