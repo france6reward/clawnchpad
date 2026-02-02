@@ -6,12 +6,6 @@
 # The custom server (src/server/index.ts) wraps Next.js with Socket.io.
 # We use esbuild to bundle it (resolving relative imports like handlers.ts
 # and prisma client), then replace the standalone server.js with our bundle.
-#
-# TODO: The @metaplex-foundation/genesis dependency uses a local file path
-#       (file:/Users/kelliott/ChatTGE/genesis/clients/js). For production
-#       deployment, this package must be published to npm or the source files
-#       must be copied into the Docker build context. For now, the build may
-#       fail on this dependency — publish genesis-js or vendor it first.
 # ============================================================================
 
 # ---------------------------------------------------------------------------
