@@ -5,7 +5,10 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { UmiProvider } from "@/providers/umiProvider";
 
-const inter = Inter({ subsets: ["latin"] });
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+});
 
 export const metadata: Metadata = {
   title: "Clawnchpad",
@@ -21,8 +24,10 @@ export default function RootLayout({
   return (
     <WalletAdapterProvider>
       <UmiProvider>
-        <html lang="en">
-          <body className={inter.className}>
+        <html lang="en" suppressHydrationWarning>
+          <body
+            className={`${inter.className} antialiased`}
+          >
             <ThemeProviderWrapper>{children}</ThemeProviderWrapper>
           </body>
         </html>

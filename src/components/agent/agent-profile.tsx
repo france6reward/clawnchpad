@@ -62,9 +62,11 @@ export function AgentProfile({ agent }: { agent: AgentData }) {
   const avatarColor = hashColor(agent.id);
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-start gap-4">
-        <Avatar className="h-16 w-16 text-lg">
+    <Card className="relative overflow-hidden border-border/50">
+      {/* Subtle gradient accent */}
+      <div className="absolute inset-0 bg-gradient-to-br from-primary/3 via-transparent to-transparent" />
+      <CardHeader className="relative flex flex-row items-start gap-4">
+        <Avatar className="h-16 w-16 text-lg ring-2 ring-primary/30">
           {agent.avatar ? (
             <AvatarImage src={agent.avatar} alt={agent.name} />
           ) : null}
@@ -77,13 +79,13 @@ export function AgentProfile({ agent }: { agent: AgentData }) {
         </Avatar>
 
         <div className="flex-1 space-y-1">
-          <CardTitle className="text-2xl">{agent.name}</CardTitle>
+          <CardTitle className="text-2xl font-extrabold">{agent.name}</CardTitle>
           <CardDescription>
             <a
               href={`https://solscan.io/account/${agent.walletAddress}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-mono text-sm text-muted-foreground hover:text-foreground transition-colors"
+              className="font-mono text-sm text-muted-foreground hover:text-primary transition-colors"
             >
               {truncateAddress(agent.walletAddress)}
             </a>
@@ -95,15 +97,15 @@ export function AgentProfile({ agent }: { agent: AgentData }) {
       </CardHeader>
 
       {agent.tokens.length > 0 ? (
-        <CardContent>
+        <CardContent className="relative">
           <h3 className="text-sm font-medium text-muted-foreground mb-3">
             Tokens Created
           </h3>
           <div className="flex flex-wrap gap-2">
             {agent.tokens.map((token) => (
               <Link key={token.id} href={`/token/${token.mint}`}>
-                <div className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors hover:bg-accent">
-                  <span className="font-medium">{token.name}</span>
+                <div className="group flex items-center gap-2 rounded-lg border border-border/60 px-3 py-2 text-sm transition-all duration-200 hover:bg-primary/5 hover:border-primary/30">
+                  <span className="font-medium group-hover:text-primary transition-colors">{token.name}</span>
                   <span className="text-muted-foreground">${token.ticker}</span>
                   <Badge
                     variant={
@@ -112,8 +114,8 @@ export function AgentProfile({ agent }: { agent: AgentData }) {
                     className={cn(
                       'text-[10px] uppercase tracking-wider',
                       token.status === 'graduated'
-                        ? 'bg-emerald-600 hover:bg-emerald-600/80 text-white'
-                        : 'bg-amber-500/20 text-amber-500 hover:bg-amber-500/30 border-amber-500/30'
+                        ? 'bg-green-500/20 text-green-400 border-green-500/30 hover:bg-green-500/30'
+                        : 'bg-primary/20 text-primary border-primary/30 hover:bg-primary/30'
                     )}
                   >
                     {token.status === 'graduated' ? 'Graduated' : 'Launching'}

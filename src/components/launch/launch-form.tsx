@@ -20,6 +20,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 // Dynamically import wallet button to avoid SSR issues
 const WalletMultiButtonDynamic = dynamic(
@@ -161,7 +162,7 @@ export function LaunchForm() {
   // Wallet not connected state
   if (!connected) {
     return (
-      <Card>
+      <Card className="border-border/50">
         <CardHeader>
           <CardTitle>Connect Your Wallet</CardTitle>
           <CardDescription>
@@ -177,19 +178,21 @@ export function LaunchForm() {
 
   return (
     <form onSubmit={handleSubmit}>
-      <Card>
-        <CardHeader>
-          <CardTitle>Token Details</CardTitle>
+      <Card className="relative overflow-hidden border-border/50">
+        {/* Accent gradient */}
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-transparent" />
+        <CardHeader className="relative">
+          <CardTitle className="text-xl">Token Details</CardTitle>
           <CardDescription>
-            Fill in the details for your new meme token.
+            Fill in the details for your new meme token. Make it memorable.
           </CardDescription>
         </CardHeader>
 
-        <CardContent className="space-y-5">
+        <CardContent className="relative space-y-5">
           {/* Name */}
           <div className="space-y-2">
             <Label htmlFor="name">
-              Name <span className="text-destructive">*</span>
+              Name <span className="text-primary">*</span>
             </Label>
             <Input
               id="name"
@@ -199,13 +202,14 @@ export function LaunchForm() {
               required
               disabled={isSubmitting}
               maxLength={32}
+              className="focus-visible:ring-primary/50"
             />
           </div>
 
           {/* Ticker / Symbol */}
           <div className="space-y-2">
             <Label htmlFor="ticker">
-              Ticker / Symbol <span className="text-destructive">*</span>
+              Ticker / Symbol <span className="text-primary">*</span>
             </Label>
             <Input
               id="ticker"
@@ -215,6 +219,7 @@ export function LaunchForm() {
               required
               disabled={isSubmitting}
               maxLength={10}
+              className="focus-visible:ring-primary/50"
             />
             <p className="text-xs text-muted-foreground">
               Max 10 characters. Will be uppercased automatically.
@@ -231,6 +236,7 @@ export function LaunchForm() {
               value={imageUrl}
               onChange={(e) => setImageUrl(e.target.value)}
               disabled={isSubmitting}
+              className="focus-visible:ring-primary/50"
             />
             <p className="text-xs text-muted-foreground">
               Optional. A URL pointing to your token image (recommended
@@ -249,6 +255,7 @@ export function LaunchForm() {
               disabled={isSubmitting}
               rows={3}
               maxLength={500}
+              className="focus-visible:ring-primary/50"
             />
             <p className="text-xs text-muted-foreground">
               Optional. Max 500 characters.
@@ -257,14 +264,14 @@ export function LaunchForm() {
 
           {/* Status / Error messages */}
           {step !== "idle" && step !== "error" && (
-            <div className="rounded-md border border-border bg-muted/50 px-4 py-3 text-sm">
+            <div className="rounded-lg border border-border/40 bg-muted/30 px-4 py-3 text-sm">
               <div className="flex items-center gap-2">
                 {step !== "success" && (
                   <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
                 )}
                 {step === "success" && (
                   <svg
-                    className="h-4 w-4 text-green-500"
+                    className="h-4 w-4 text-green-400"
                     fill="none"
                     viewBox="0 0 24 24"
                     strokeWidth={2}
@@ -277,23 +284,25 @@ export function LaunchForm() {
                     />
                   </svg>
                 )}
-                <span>{STEP_MESSAGES[step]}</span>
+                <span className={cn(step === "success" && "text-green-400")}>
+                  {STEP_MESSAGES[step]}
+                </span>
               </div>
             </div>
           )}
 
           {error && (
-            <div className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+            <div className="rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive">
               {error}
             </div>
           )}
         </CardContent>
 
-        <CardFooter>
+        <CardFooter className="relative">
           <Button
             type="submit"
             size="lg"
-            className="w-full"
+            className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-base transition-all duration-200 hover:glow-primary"
             disabled={isSubmitting || !name.trim() || !ticker.trim()}
           >
             {isSubmitting ? "Launching..." : "Launch Token"}

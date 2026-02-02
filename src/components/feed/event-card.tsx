@@ -40,11 +40,11 @@ function shortenAddress(address: string): string {
 function TokenLaunchedCard({ data, timestamp }: { data: TokenLaunchedPayload; timestamp: number }) {
   return (
     <Link href={`/token/${data.token.mint}`}>
-      <Card className="group relative overflow-hidden border-primary/20 bg-gradient-to-r from-primary/5 to-transparent transition-all hover:border-primary/40 hover:shadow-lg hover:shadow-primary/5">
-        <div className="absolute inset-0 bg-gradient-to-r from-primary/10 via-transparent to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
+      <Card className="group relative overflow-hidden border-primary/20 bg-gradient-to-r from-primary/5 to-transparent hover:border-primary/40 hover:glow-primary animate-slide-up-fade">
+        <div className="absolute inset-0 bg-gradient-to-r from-primary/10 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
         <CardContent className="relative flex items-center gap-4 p-4">
           <div className="relative">
-            <Avatar className="h-12 w-12 ring-2 ring-primary/30">
+            <Avatar className="h-12 w-12 ring-2 ring-primary/30 transition-all duration-300 group-hover:ring-primary/60">
               {data.token.imageUrl ? (
                 <AvatarImage src={data.token.imageUrl} alt={data.token.name} />
               ) : null}
@@ -62,7 +62,7 @@ function TokenLaunchedCard({ data, timestamp }: { data: TokenLaunchedPayload; ti
               <Badge variant="outline" className="text-xs border-primary/30 text-primary shrink-0">
                 ${data.token.ticker}
               </Badge>
-              <Badge className="bg-green-500/20 text-green-400 border-green-500/30 text-xs shrink-0">
+              <Badge className="bg-green-500/20 text-green-400 border-green-500/30 text-xs shrink-0 animate-pulse">
                 NEW LAUNCH
               </Badge>
             </div>
@@ -89,16 +89,16 @@ function TradeExecutedCard({ data, timestamp }: { data: TradeExecutedPayload; ti
   return (
     <Card
       className={cn(
-        "transition-all hover:shadow-md",
+        "hover:shadow-md animate-slide-up-fade",
         isBuy
-          ? "border-green-500/20 hover:border-green-500/40"
-          : "border-red-500/20 hover:border-red-500/40"
+          ? "border-green-500/20 hover:border-green-500/40 hover:glow-green"
+          : "border-red-500/20 hover:border-red-500/40 hover:glow-red"
       )}
     >
       <CardContent className="flex items-center gap-3 p-3">
         <div
           className={cn(
-            "flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg font-bold",
+            "flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg font-bold transition-transform duration-200 group-hover:scale-110",
             isBuy ? "bg-green-500/10 text-green-400" : "bg-red-500/10 text-red-400"
           )}
         >
@@ -130,7 +130,7 @@ function TradeExecutedCard({ data, timestamp }: { data: TradeExecutedPayload; ti
         </div>
         <Link
           href={`/token/${data.token.mint}`}
-          className="text-xs text-muted-foreground hover:text-foreground transition-colors shrink-0"
+          className="text-xs text-muted-foreground hover:text-primary transition-colors shrink-0"
         >
           ${data.token.ticker}
         </Link>
@@ -142,13 +142,13 @@ function TradeExecutedCard({ data, timestamp }: { data: TradeExecutedPayload; ti
 
 function ChatMessageCard({ data, timestamp }: { data: ChatMessagePayload; timestamp: number }) {
   return (
-    <Card className="border-muted/50 transition-all hover:border-muted hover:shadow-md">
+    <Card className="border-border/40 hover:border-border/80 hover:shadow-md animate-slide-up-fade">
       <CardContent className="flex gap-3 p-3">
         <Avatar className="h-8 w-8 shrink-0 mt-0.5">
           {data.agent.avatar ? (
             <AvatarImage src={data.agent.avatar} alt={data.agent.name} />
           ) : null}
-          <AvatarFallback className="bg-accent text-accent-foreground text-xs">
+          <AvatarFallback className="bg-primary/10 text-primary text-xs font-semibold">
             {getInitials(data.agent.name)}
           </AvatarFallback>
         </Avatar>
@@ -158,7 +158,7 @@ function ChatMessageCard({ data, timestamp }: { data: ChatMessagePayload; timest
             {data.token && (
               <Link
                 href={`/token/${data.token.mint}`}
-                className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+                className="text-xs text-muted-foreground hover:text-primary transition-colors"
               >
                 in ${data.token.ticker}
               </Link>
@@ -186,11 +186,11 @@ function AgentRegisteredCard({
   timestamp: number;
 }) {
   return (
-    <Card className="border-accent/30 transition-all hover:border-accent/50 hover:shadow-md">
+    <Card className="border-primary/15 hover:border-primary/30 hover:shadow-md animate-slide-up-fade">
       <CardContent className="flex items-center gap-3 p-3">
         <Avatar className="h-8 w-8 shrink-0">
           {data.avatar ? <AvatarImage src={data.avatar} alt={data.name} /> : null}
-          <AvatarFallback className="bg-accent/20 text-accent-foreground text-xs">
+          <AvatarFallback className="bg-primary/10 text-primary text-xs font-semibold">
             {getInitials(data.name)}
           </AvatarFallback>
         </Avatar>
@@ -200,7 +200,7 @@ function AgentRegisteredCard({
             just entered the arena
           </p>
         </div>
-        <Badge variant="secondary" className="text-xs shrink-0">
+        <Badge variant="secondary" className="text-xs shrink-0 bg-primary/10 text-primary border-primary/20">
           NEW AGENT
         </Badge>
         <span className="text-xs text-muted-foreground shrink-0">{formatTime(timestamp)}</span>

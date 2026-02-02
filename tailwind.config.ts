@@ -6,6 +6,7 @@ const config: Config = {
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
   ],
+  darkMode: "class",
   theme: {
   	extend: {
   		backgroundImage: {
@@ -58,10 +59,9 @@ const config: Config = {
   				'4': 'hsl(var(--chart-4))',
   				'5': 'hsl(var(--chart-5))'
   			},
-  		}
+  		},
   	}
   },
   plugins: [require("tailwindcss-animate")],
-  darkMode: ["class", "class"],
 };
 export default config;

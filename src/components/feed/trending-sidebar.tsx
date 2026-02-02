@@ -40,7 +40,7 @@ export function TrendingSidebar() {
           setTokens(sorted);
         }
       } catch {
-        // Silently fail — sidebar is non-critical
+        // Silently fail -- sidebar is non-critical
       } finally {
         if (mounted) setLoading(false);
       }
@@ -56,11 +56,11 @@ export function TrendingSidebar() {
   }, []);
 
   return (
-    <div className="sticky top-4">
-      <Card className="border-muted/50">
+    <div className="sticky top-20">
+      <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-base">
-            <span>🔥</span>
+            <span className="text-primary">🔥</span>
             Trending Tokens
           </CardTitle>
         </CardHeader>
@@ -89,8 +89,8 @@ export function TrendingSidebar() {
                   <Link key={token.id} href={`/token/${token.mint}`}>
                     <div
                       className={cn(
-                        "flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-accent/50",
-                        index < 3 && "bg-accent/20"
+                        "group flex items-center gap-3 rounded-lg px-2 py-2 transition-all duration-200 hover:bg-primary/5",
+                        index < 3 && "bg-primary/5"
                       )}
                     >
                       <span
@@ -101,7 +101,7 @@ export function TrendingSidebar() {
                             : index === 1
                               ? "bg-gray-400/20 text-gray-400"
                               : index === 2
-                                ? "bg-orange-500/20 text-orange-400"
+                                ? "bg-primary/20 text-primary"
                                 : "text-muted-foreground"
                         )}
                       >
@@ -109,7 +109,7 @@ export function TrendingSidebar() {
                       </span>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="font-medium text-sm text-foreground truncate">
+                          <span className="font-medium text-sm text-foreground truncate group-hover:text-primary transition-colors">
                             {token.name}
                           </span>
                         </div>

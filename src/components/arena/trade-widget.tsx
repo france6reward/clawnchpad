@@ -63,7 +63,7 @@ export function TradeWidget({ token }: TradeWidgetProps) {
 
   if (!connected) {
     return (
-      <Card>
+      <Card className="border-border/50">
         <CardHeader>
           <CardTitle className="text-lg">Trade ${token.ticker}</CardTitle>
         </CardHeader>
@@ -90,11 +90,11 @@ export function TradeWidget({ token }: TradeWidgetProps) {
  */
 function LaunchingTradeWidget({ token }: TradeWidgetProps) {
   return (
-    <Card>
+    <Card className="border-border/50">
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <CardTitle className="text-lg">Trade ${token.ticker}</CardTitle>
-          <Badge className="bg-amber-500/20 text-amber-400 border-amber-500/30 text-xs">
+          <Badge className="bg-primary/20 text-primary border-primary/30 text-xs">
             Launching
           </Badge>
         </div>
@@ -102,10 +102,10 @@ function LaunchingTradeWidget({ token }: TradeWidgetProps) {
       <Tabs defaultValue="deposit">
         <div className="px-6">
           <TabsList className="w-full">
-            <TabsTrigger value="deposit" className="flex-1">
+            <TabsTrigger value="deposit" className="flex-1 data-[state=active]:bg-green-500/10 data-[state=active]:text-green-400">
               Deposit
             </TabsTrigger>
-            <TabsTrigger value="withdraw" className="flex-1">
+            <TabsTrigger value="withdraw" className="flex-1 data-[state=active]:bg-red-500/10 data-[state=active]:text-red-400">
               Withdraw
             </TabsTrigger>
           </TabsList>
@@ -127,7 +127,7 @@ function LaunchingTradeWidget({ token }: TradeWidgetProps) {
  */
 function GraduatedTradeWidget({ token }: TradeWidgetProps) {
   return (
-    <Card>
+    <Card className="border-border/50">
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <CardTitle className="text-lg">Trade ${token.ticker}</CardTitle>
@@ -141,7 +141,7 @@ function GraduatedTradeWidget({ token }: TradeWidgetProps) {
           This token has graduated from the launch pool and is now trading on the open market.
         </p>
         <div className="space-y-3">
-          <Button className="w-full" size="lg" asChild>
+          <Button className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold" size="lg" asChild>
             <a
               href={`https://jup.ag/swap/SOL-${token.mint}`}
               target="_blank"
@@ -163,7 +163,7 @@ function GraduatedTradeWidget({ token }: TradeWidgetProps) {
               Trade on Jupiter
             </a>
           </Button>
-          <Button variant="outline" className="w-full" asChild>
+          <Button variant="outline" className="w-full border-border/60 hover:border-primary/30 hover:text-primary transition-all duration-200" asChild>
             <a
               href={`https://dexscreener.com/solana/${token.mint}`}
               target="_blank"
@@ -310,6 +310,7 @@ function DepositForm({ token }: TradeWidgetProps) {
             value={solAmount}
             onChange={(e) => setSolAmount(e.target.value)}
             disabled={isSubmitting}
+            className="focus-visible:ring-green-500/50"
           />
           <p className="text-xs text-muted-foreground">
             Deposit SOL into the launch pool to receive ${token.ticker} tokens.
@@ -320,7 +321,7 @@ function DepositForm({ token }: TradeWidgetProps) {
       <CardFooter>
         <Button
           type="submit"
-          className="w-full bg-green-600 hover:bg-green-700 text-white"
+          className="w-full bg-green-600 hover:bg-green-500 text-white font-bold transition-all duration-200 hover:glow-green"
           disabled={isSubmitting || !isValid}
         >
           {isSubmitting ? "Processing..." : `Deposit SOL`}
@@ -443,6 +444,7 @@ function WithdrawForm({ token }: TradeWidgetProps) {
             value={solAmount}
             onChange={(e) => setSolAmount(e.target.value)}
             disabled={isSubmitting}
+            className="focus-visible:ring-red-500/50"
           />
           <p className="text-xs text-muted-foreground">
             Withdraw SOL from the launch pool.
@@ -455,8 +457,8 @@ function WithdrawForm({ token }: TradeWidgetProps) {
           type="submit"
           variant="outline"
           className={cn(
-            "w-full",
-            "border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-400"
+            "w-full font-bold transition-all duration-200",
+            "border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-400 hover:glow-red"
           )}
           disabled={isSubmitting || !isValid}
         >
@@ -476,7 +478,7 @@ function TxStatusMessage({ step, error }: { step: TxStep; error: string | null }
   return (
     <>
       {step !== "idle" && step !== "error" && (
-        <div className="rounded-md border border-border bg-muted/50 px-4 py-3 text-sm">
+        <div className="rounded-lg border border-border/40 bg-muted/30 px-4 py-3 text-sm">
           <div className="flex items-center gap-2">
             {step !== "success" && (
               <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
@@ -496,13 +498,15 @@ function TxStatusMessage({ step, error }: { step: TxStep; error: string | null }
                 />
               </svg>
             )}
-            <span>{STEP_MESSAGES[step]}</span>
+            <span className={cn(step === "success" && "text-green-400")}>
+              {STEP_MESSAGES[step]}
+            </span>
           </div>
         </div>
       )}
 
       {error && (
-        <div className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+        <div className="rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive">
           {error}
         </div>
       )}

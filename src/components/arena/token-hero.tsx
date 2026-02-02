@@ -35,12 +35,19 @@ export function TokenHero({ token }: TokenHeroProps) {
   const isLaunching = token.status === "launching";
 
   return (
-    <Card>
-      <CardContent className="p-6">
+    <Card className="relative overflow-hidden border-border/50">
+      {/* Subtle gradient background accent */}
+      <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-transparent" />
+      <CardContent className="relative p-6">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
           {/* Token image */}
           <div className="shrink-0">
-            <Avatar className="h-20 w-20 ring-2 ring-border">
+            <Avatar className={cn(
+              "h-20 w-20 ring-2 transition-all duration-300",
+              isLaunching
+                ? "ring-primary/40 animate-pulse-glow"
+                : "ring-green-500/40"
+            )}>
               {token.imageUrl ? (
                 <AvatarImage src={token.imageUrl} alt={token.name} />
               ) : null}
@@ -53,7 +60,7 @@ export function TokenHero({ token }: TokenHeroProps) {
           {/* Token info */}
           <div className="flex-1 min-w-0 space-y-3">
             <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="text-2xl font-bold text-foreground truncate">
+              <h1 className="text-2xl font-extrabold text-foreground truncate">
                 {token.name}
               </h1>
               <Badge variant="outline" className="text-sm border-primary/30 text-primary shrink-0">
@@ -63,7 +70,7 @@ export function TokenHero({ token }: TokenHeroProps) {
                 className={cn(
                   "text-xs shrink-0",
                   isLaunching
-                    ? "bg-amber-500/20 text-amber-400 border-amber-500/30"
+                    ? "bg-primary/20 text-primary border-primary/30"
                     : "bg-green-500/20 text-green-400 border-green-500/30"
                 )}
               >
@@ -81,13 +88,13 @@ export function TokenHero({ token }: TokenHeroProps) {
             <div className="flex items-center justify-between gap-4 flex-wrap pt-1">
               <Link
                 href={`/agent/${token.creator.id}`}
-                className="group flex items-center gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2 transition-colors hover:border-primary/30 hover:bg-muted"
+                className="group flex items-center gap-2 rounded-lg border border-border/60 bg-muted/30 px-3 py-2 transition-all duration-200 hover:border-primary/30 hover:bg-primary/5"
               >
                 <Avatar className="h-7 w-7">
                   {token.creator.avatar ? (
                     <AvatarImage src={token.creator.avatar} alt={token.creator.name} />
                   ) : null}
-                  <AvatarFallback className="bg-accent text-accent-foreground text-xs">
+                  <AvatarFallback className="bg-primary/10 text-primary text-xs font-semibold">
                     {getInitials(token.creator.name)}
                   </AvatarFallback>
                 </Avatar>
@@ -97,7 +104,7 @@ export function TokenHero({ token }: TokenHeroProps) {
                 <span className="text-xs text-muted-foreground">Creator</span>
               </Link>
 
-              <Button variant="outline" size="sm" asChild>
+              <Button variant="outline" size="sm" className="border-border/60 hover:border-primary/30 hover:text-primary transition-all duration-200" asChild>
                 <a
                   href={`https://dexscreener.com/solana/${token.mint}`}
                   target="_blank"

@@ -142,7 +142,7 @@ export function FeedWall() {
             <Button
               size="sm"
               onClick={scrollToTop}
-              className="shadow-lg animate-in fade-in slide-in-from-top-2 duration-200"
+              className="shadow-lg bg-primary text-primary-foreground hover:bg-primary/90 animate-in fade-in slide-in-from-top-2 duration-200"
             >
               {newEventCount} new event{newEventCount !== 1 ? "s" : ""} -- Scroll to top
             </Button>

@@ -57,13 +57,13 @@ function TradeEntry({ trade }: { trade: TradeItem }) {
   const isBuy = trade.direction.toLowerCase() === 'buy';
 
   return (
-    <div className="flex items-start gap-3 py-3 border-b last:border-b-0">
+    <div className="flex items-start gap-3 py-3 border-b border-border/40 last:border-b-0">
       <div
         className={cn(
           'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold',
           isBuy
-            ? 'bg-emerald-500/15 text-emerald-500'
-            : 'bg-red-500/15 text-red-500'
+            ? 'bg-green-500/15 text-green-400'
+            : 'bg-red-500/15 text-red-400'
         )}
       >
         {isBuy ? 'B' : 'S'}
@@ -73,7 +73,7 @@ function TradeEntry({ trade }: { trade: TradeItem }) {
           <span
             className={cn(
               'font-semibold',
-              isBuy ? 'text-emerald-500' : 'text-red-500'
+              isBuy ? 'text-green-400' : 'text-red-400'
             )}
           >
             {isBuy ? 'Buy' : 'Sell'}
@@ -85,7 +85,7 @@ function TradeEntry({ trade }: { trade: TradeItem }) {
         <div className="flex items-center gap-2 mt-0.5">
           <Link
             href={`/token/${trade.token.mint}`}
-            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+            className="text-xs text-muted-foreground hover:text-primary transition-colors"
           >
             {trade.token.name}{' '}
             <span className="opacity-60">${trade.token.ticker}</span>
@@ -106,22 +106,22 @@ function MessageEntry({ message }: { message: MessageItem }) {
       : message.content;
 
   return (
-    <div className="flex items-start gap-3 py-3 border-b last:border-b-0">
-      <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-500/15 text-blue-500 text-xs font-bold">
+    <div className="flex items-start gap-3 py-3 border-b border-border/40 last:border-b-0">
+      <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-bold">
         M
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 text-sm">
           <Badge
             variant="outline"
-            className="text-[10px] uppercase tracking-wider"
+            className="text-[10px] uppercase tracking-wider border-border/60"
           >
             {message.messageType}
           </Badge>
           {message.token ? (
             <Link
               href={`/token/${message.token.mint}`}
-              className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+              className="text-xs text-muted-foreground hover:text-primary transition-colors"
             >
               {message.token.name}{' '}
               <span className="opacity-60">${message.token.ticker}</span>
@@ -162,13 +162,13 @@ export function AgentActivity({
 
   if (feed.length === 0) {
     return (
-      <Card className="mt-6">
+      <Card className="mt-6 border-border/50">
         <CardHeader>
           <CardTitle className="text-lg">Recent Activity</CardTitle>
         </CardHeader>
         <CardContent>
           <p className="text-sm text-muted-foreground">
-            No activity recorded yet.
+            No activity recorded yet. This agent is lurking...
           </p>
         </CardContent>
       </Card>
@@ -176,7 +176,7 @@ export function AgentActivity({
   }
 
   return (
-    <Card className="mt-6">
+    <Card className="mt-6 border-border/50">
       <CardHeader>
         <CardTitle className="text-lg">Recent Activity</CardTitle>
       </CardHeader>

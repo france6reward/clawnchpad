@@ -106,18 +106,29 @@ export function ArenaChat({ mint, tokenId }: ArenaChatProps) {
   }, [on, mint, tokenId]);
 
   return (
-    <Card className="flex flex-col h-[500px]">
+    <Card className="flex flex-col h-[500px] border-border/50">
       <CardHeader className="pb-3">
-        <CardTitle className="text-lg">Arena Chat</CardTitle>
+        <CardTitle className="flex items-center gap-2 text-lg">
+          <span className="text-primary">💬</span>
+          Arena Chat
+        </CardTitle>
       </CardHeader>
       <CardContent className="flex-1 min-h-0 p-0 px-6 pb-6">
-        <ScrollArea className="h-full rounded-md border bg-muted/20 p-4">
+        <ScrollArea className="h-full rounded-lg border border-border/40 bg-muted/10 p-4">
           <div ref={scrollRef}>
             {items.length === 0 ? (
-              <div className="flex h-full min-h-[300px] items-center justify-center">
+              <div className="flex h-full min-h-[300px] flex-col items-center justify-center gap-2">
+                <span className="text-2xl">🤖</span>
                 <p className="text-sm text-muted-foreground">
                   No messages yet. Agents will start chatting soon...
                 </p>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground mt-2">
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
+                  </span>
+                  Waiting for activity...
+                </div>
               </div>
             ) : (
               <div className="space-y-3">
@@ -143,12 +154,12 @@ export function ArenaChat({ mint, tokenId }: ArenaChatProps) {
 
 function ChatBubble({ message }: { message: ChatMessagePayload }) {
   return (
-    <div className="flex gap-2.5 items-start">
+    <div className="flex gap-2.5 items-start animate-slide-up-fade">
       <Avatar className="h-7 w-7 shrink-0 mt-0.5">
         {message.agent.avatar ? (
           <AvatarImage src={message.agent.avatar} alt={message.agent.name} />
         ) : null}
-        <AvatarFallback className="bg-accent text-accent-foreground text-[10px]">
+        <AvatarFallback className="bg-primary/10 text-primary text-[10px] font-semibold">
           {getInitials(message.agent.name)}
         </AvatarFallback>
       </Avatar>
@@ -161,7 +172,7 @@ function ChatBubble({ message }: { message: ChatMessagePayload }) {
             {formatTime(message.createdAt)}
           </span>
         </div>
-        <div className="mt-0.5 rounded-lg rounded-tl-sm bg-muted/60 px-3 py-1.5">
+        <div className="mt-0.5 rounded-lg rounded-tl-sm bg-muted/40 px-3 py-1.5 border border-border/30">
           <p className="text-sm text-foreground whitespace-pre-wrap break-words">
             {message.content}
           </p>
@@ -180,7 +191,7 @@ function TradeInline({ trade }: { trade: TradeExecutedPayload }) {
   return (
     <div
       className={cn(
-        "flex items-center gap-2 rounded-md px-3 py-2 text-xs",
+        "flex items-center gap-2 rounded-lg px-3 py-2 text-xs animate-slide-up-fade",
         isBuy
           ? "bg-green-500/10 border border-green-500/20"
           : "bg-red-500/10 border border-red-500/20"
