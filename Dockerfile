@@ -111,8 +111,11 @@ RUN rm -rf node_modules/@prisma node_modules/.prisma
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@prisma ./node_modules/@prisma
 
-# Copy isolated prisma CLI (with all transitive deps) for db push at startup
-COPY --from=builder --chown=nextjs:nodejs /prisma-cli/node_modules ./prisma_cli
+# Copy isolated prisma CLI (with all transitive deps) for db push at startup.
+# Must be under its own node_modules/ so Node resolves deps within this tree
+# before walking up to /app/node_modules/ (which has @prisma/client but not
+# the CLI's transitive deps like effect, c12, etc.)
+COPY --from=builder --chown=nextjs:nodejs /prisma-cli/node_modules ./prisma_cli/node_modules
 
 # Replace the default standalone server.js with our compiled custom server
 # that includes Socket.io support

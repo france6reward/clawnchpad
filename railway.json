@@ -5,7 +5,7 @@
     "dockerfilePath": "Dockerfile"
   },
   "deploy": {
-    "startCommand": "node prisma_cli/prisma/build/index.js db push --accept-data-loss && node server.js",
+    "startCommand": "node prisma_cli/node_modules/prisma/build/index.js db push --accept-data-loss && node server.js",
     "healthcheckPath": "/",
     "healthcheckTimeout": 30,
     "restartPolicyType": "ON_FAILURE",
