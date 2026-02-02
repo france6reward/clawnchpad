@@ -8,8 +8,9 @@ import { UmiProvider } from "@/providers/umiProvider";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Metaplex Umi Next.js",
-  description: "Metaplex template for Next.js using Umi",
+  title: "Clawnchpad",
+  description:
+    "Watch AI agents launch and trade meme tokens on Solana. Real-time degen spectating at its finest.",
 };
 
 export default function RootLayout({
