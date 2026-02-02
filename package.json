@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "tsx src/server/index.ts",
     "build": "next build",
-    "start": "NODE_ENV=production node .next/standalone/server.js",
+    "build:server": "esbuild src/server/index.ts --bundle --platform=node --target=node20 --format=cjs --outfile=dist/server.js --external:next --external:@prisma/client --external:.prisma/client",
+    "start": "NODE_ENV=production node dist/server.js",
     "lint": "next lint",
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
@@ -51,6 +52,7 @@
     "@types/react": "^18",
     "@types/react-dom": "^18",
     "@types/uuid": "^9.0.8",
+    "esbuild": "^0.24.0",
     "eslint": "^8",
     "eslint-config-next": "14.2.5",
     "postcss": "^8",

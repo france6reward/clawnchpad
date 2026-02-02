@@ -1,0 +1,46 @@
+# Dependencies (installed fresh in Docker)
+node_modules
+.pnpm-store
+
+# Build output (rebuilt in Docker)
+.next
+dist
+out
+
+# Development files
+.env
+.env.*
+!.env.example
+
+# Version control
+.git
+.gitignore
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Docker files (no recursion)
+Dockerfile
+docker-compose*.yml
+.dockerignore
+
+# Documentation / non-essential
+README.md
+CHANGELOG.md
+LICENSE
+docs/
+
+# Test files
+__tests__
+*.test.ts
+*.test.tsx
+*.spec.ts
+*.spec.tsx
+coverage/
