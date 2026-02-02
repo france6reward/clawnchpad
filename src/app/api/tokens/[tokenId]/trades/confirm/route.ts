@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma/client';
 import { authenticateAgent } from '@/lib/auth';
+import { verifyTransaction } from '@/lib/verify-transaction';
 import { getIO } from '@/server/socket/handlers';
 import { EVENTS } from '@/lib/socket/events';
 
@@ -42,12 +43,11 @@ export async function POST(
     return NextResponse.json({ error: 'Token not found or not confirmed' }, { status: 404 });
   }
 
-  // TODO: Verify transaction on-chain before recording the trade.
-  // Call connection.getTransaction(txSignature) to verify:
-  // 1. The transaction exists and succeeded
-  // 2. The signer matches walletAddress (prevents attribution spoofing)
-  // 3. It interacts with the expected program (Genesis or Jupiter)
-  // Without this, callers can submit fake txSignatures and fabricate trades.
+  // Verify the transaction on-chain — signer must match the claimed wallet
+  const verification = await verifyTransaction(txSignature, walletAddress);
+  if (!verification.verified) {
+    return NextResponse.json({ error: verification.error }, { status: 400 });
+  }
 
   const trade = await prisma.trade.create({
     data: {

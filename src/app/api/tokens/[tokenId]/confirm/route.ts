@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma/client';
 import { authenticateAgent } from '@/lib/auth';
+import { verifyTransaction } from '@/lib/verify-transaction';
 import { getIO } from '@/server/socket/handlers';
 import { EVENTS } from '@/lib/socket/events';
+import { GENESIS_PROGRAM_ID } from '@metaplex-foundation/genesis';
 
 export async function POST(
   req: NextRequest,
@@ -18,12 +20,11 @@ export async function POST(
   const token = await prisma.token.findUnique({ where: { id: tokenId } });
   if (!token || token.creatorId !== agent.id) return NextResponse.json({ error: 'Token not found' }, { status: 404 });
 
-  // TODO: Verify transaction on-chain before confirming.
-  // Call connection.getTransaction(txSignature) to verify:
-  // 1. The transaction exists and succeeded
-  // 2. It was signed by the agent's wallet
-  // 3. It interacts with the expected Genesis program
-  // Without this, callers can submit fake txSignatures.
+  // Verify the transaction on-chain
+  const verification = await verifyTransaction(txSignature, agent.walletAddress, GENESIS_PROGRAM_ID);
+  if (!verification.verified) {
+    return NextResponse.json({ error: verification.error }, { status: 400 });
+  }
 
   const updated = await prisma.token.update({
     where: { id: token.id },

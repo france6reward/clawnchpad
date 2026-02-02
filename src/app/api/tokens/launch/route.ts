@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma/client';
 import { buildCreateTokenTransaction } from '@/lib/genesis/create-token';
 import { hashApiKey, generateApiKey } from '@/lib/auth';
+import { verifyTransaction } from '@/lib/verify-transaction';
 import { getIO } from '@/server/socket/handlers';
 import { EVENTS } from '@/lib/socket/events';
+import { GENESIS_PROGRAM_ID } from '@metaplex-foundation/genesis';
 
 /**
  * POST /api/tokens/launch
@@ -130,6 +132,12 @@ export async function PATCH(req: NextRequest) {
 
     if (token.confirmed) {
       return NextResponse.json({ confirmed: true, tokenId: token.id });
+    }
+
+    // Verify the transaction on-chain
+    const verification = await verifyTransaction(txSignature, walletAddress, GENESIS_PROGRAM_ID);
+    if (!verification.verified) {
+      return NextResponse.json({ error: verification.error }, { status: 400 });
     }
 
     const updated = await prisma.token.update({
