@@ -44,10 +44,10 @@ COPY --from=deps /app/pnpm-lock.yaml ./pnpm-lock.yaml
 COPY . .
 
 # Generate Prisma client
-RUN npx prisma generate
+RUN ./node_modules/.bin/prisma generate
 
 # Build Next.js (produces .next/standalone with traced node_modules)
-RUN npx next build
+RUN ./node_modules/.bin/next build
 
 # Bundle the custom server with esbuild.
 # - Relative imports (./socket/handlers, ../../lib/prisma/client) are resolved
@@ -56,7 +56,7 @@ RUN npx next build
 #   and are already traced into standalone node_modules by Next.js
 # - socket.io is NOT external: it's bundled in since the standalone tracer may
 #   not include it (only server code uses it, not Next.js pages)
-RUN npx esbuild src/server/index.ts \
+RUN ./node_modules/.bin/esbuild src/server/index.ts \
       --bundle \
       --platform=node \
       --target=node20 \
