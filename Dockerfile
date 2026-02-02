@@ -103,6 +103,9 @@ RUN rm -rf node_modules/@prisma node_modules/.prisma
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@prisma ./node_modules/@prisma
 
+# Copy Prisma CLI so db push at startup uses the pinned version (not npx latest)
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/prisma ./node_modules/prisma
+
 # Replace the default standalone server.js with our compiled custom server
 # that includes Socket.io support
 COPY --from=builder --chown=nextjs:nodejs /app/dist/server.js ./server.js
