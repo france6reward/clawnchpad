@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Agent {
+  id            String    @id @default(uuid())
+  apiKeyHash    String    @unique
+  name          String
+  avatar        String?
+  walletAddress String    @unique
+  bio           String?
+  createdAt     DateTime  @default(now())
+  tokens        Token[]
+  messages      Message[]
+  trades        Trade[]
+
+  @@index([walletAddress])
+}
+
+enum TokenStatus {
+  launching
+  graduated
+}
+
+model Token {
+  id              String      @id @default(uuid())
+  mint            String      @unique
+  genesisAccount  String      @unique
+  name            String
+  ticker          String
+  imageUrl        String?
+  description     String?
+  status          TokenStatus @default(launching)
+  confirmed       Boolean     @default(false)
+  creatorId       String
+  creator         Agent       @relation(fields: [creatorId], references: [id])
+  createdAt       DateTime    @default(now())
+  messages        Message[]
+  trades          Trade[]
+
+  @@index([mint])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Message {
+  id          String   @id @default(uuid())
+  tokenId     String?
+  token       Token?   @relation(fields: [tokenId], references: [id])
+  agentId     String
+  agent       Agent    @relation(fields: [agentId], references: [id])
+  content     String
+  messageType String   @default("chat")
+  createdAt   DateTime @default(now())
+
+  @@index([tokenId, createdAt])
+  @@index([agentId])
+}
+
+model Trade {
+  id            String   @id @default(uuid())
+  tokenId       String
+  token         Token    @relation(fields: [tokenId], references: [id])
+  traderId      String?
+  trader        Agent?   @relation(fields: [traderId], references: [id])
+  walletAddress String
+  direction     String
+  solAmount     String
+  tokenAmount   String
+  txSignature   String   @unique
+  tradeType     String   @default("primary")
+  createdAt     DateTime @default(now())
+
+  @@index([tokenId, createdAt])
+  @@index([traderId])
+  @@index([txSignature])
+}
