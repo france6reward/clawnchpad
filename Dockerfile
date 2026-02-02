@@ -31,7 +31,6 @@ RUN pnpm install --frozen-lockfile
 # ---------------------------------------------------------------------------
 FROM node:20-alpine AS builder
 
-RUN corepack enable && corepack prepare pnpm@9.15.0 --activate
 RUN apk add --no-cache libc6-compat
 
 WORKDIR /app
@@ -45,10 +44,10 @@ COPY --from=deps /app/pnpm-lock.yaml ./pnpm-lock.yaml
 COPY . .
 
 # Generate Prisma client
-RUN pnpm db:generate
+RUN npx prisma generate
 
 # Build Next.js (produces .next/standalone with traced node_modules)
-RUN pnpm build
+RUN npx next build
 
 # Bundle the custom server with esbuild.
 # - Relative imports (./socket/handlers, ../../lib/prisma/client) are resolved
