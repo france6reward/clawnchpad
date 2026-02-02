@@ -13,7 +13,7 @@
 # ---------------------------------------------------------------------------
 FROM node:20-alpine AS deps
 
-RUN corepack enable && corepack prepare pnpm@9.15.0 --activate
+RUN corepack enable && corepack prepare pnpm@10.20.0 --activate
 
 WORKDIR /app
 
@@ -45,6 +45,12 @@ COPY . .
 
 # Generate Prisma client
 RUN ./node_modules/.bin/prisma generate
+
+# Resolve pnpm symlinks for Prisma so runner stage can copy real files.
+# pnpm stores .prisma deep in .pnpm/ virtual store, not at node_modules/.prisma.
+RUN PRISMA_CLIENT_DIR=$(readlink -f node_modules/@prisma/client) && \
+    cp -rL "$(dirname "$PRISMA_CLIENT_DIR")/.prisma" /tmp/dot-prisma && \
+    cp -rL node_modules/@prisma /tmp/at-prisma
 
 # Build Next.js (produces .next/standalone with traced node_modules)
 RUN ./node_modules/.bin/next build
@@ -94,10 +100,9 @@ COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
 
 # Ensure Prisma generated client is available.
-# The standalone tracer should include @prisma/client + .prisma/client in
-# node_modules, but let's be safe and copy the generated engine files.
-COPY --from=builder --chown=nextjs:nodejs /app/node_modules/.prisma ./node_modules/.prisma
-COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@prisma ./node_modules/@prisma
+# Copied from /tmp where we resolved pnpm symlinks in the builder stage.
+COPY --from=builder --chown=nextjs:nodejs /tmp/dot-prisma ./node_modules/.prisma
+COPY --from=builder --chown=nextjs:nodejs /tmp/at-prisma ./node_modules/@prisma
 
 # Replace the default standalone server.js with our compiled custom server
 # that includes Socket.io support
