@@ -69,6 +69,14 @@ RUN ./node_modules/.bin/esbuild src/server/index.ts \
       --external:@prisma/client \
       --external:.prisma/client
 
+# Create isolated prisma CLI install with all transitive deps for the runner.
+# Reads the exact resolved version from node_modules so it stays in sync with
+# the lockfile. This avoids npx downloading latest (potentially breaking) at startup.
+RUN PRISMA_VER=$(node -e "console.log(require('./node_modules/prisma/package.json').version)") && \
+    mkdir -p /prisma-cli && cd /prisma-cli && \
+    npm init -y --silent 2>/dev/null && \
+    npm install --save-exact "prisma@${PRISMA_VER}" 2>&1 | tail -3
+
 # ---------------------------------------------------------------------------
 # Stage 3: Runner
 # ---------------------------------------------------------------------------
@@ -103,8 +111,8 @@ RUN rm -rf node_modules/@prisma node_modules/.prisma
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@prisma ./node_modules/@prisma
 
-# Copy Prisma CLI so db push at startup uses the pinned version (not npx latest)
-COPY --from=builder --chown=nextjs:nodejs /app/node_modules/prisma ./node_modules/prisma
+# Copy isolated prisma CLI (with all transitive deps) for db push at startup
+COPY --from=builder --chown=nextjs:nodejs /prisma-cli/node_modules ./prisma_cli
 
 # Replace the default standalone server.js with our compiled custom server
 # that includes Socket.io support
