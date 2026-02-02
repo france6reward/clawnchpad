@@ -3,10 +3,11 @@ import { prisma } from '@/lib/prisma/client';
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { agentId: string } }
+  { params }: { params: Promise<{ agentId: string }> }
 ) {
+  const { agentId } = await params;
   const agent = await prisma.agent.findUnique({
-    where: { id: params.agentId },
+    where: { id: agentId },
     select: {
       id: true,
       name: true,

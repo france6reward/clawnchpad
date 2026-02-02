@@ -6,9 +6,9 @@ import { EVENTS } from '@/lib/socket/events';
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { tokenId: string } }
+  { params }: { params: Promise<{ tokenId: string }> }
 ) {
-  const { tokenId } = params;
+  const { tokenId } = await params;
   const agent = await authenticateAgent(req);
   if (!agent) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
