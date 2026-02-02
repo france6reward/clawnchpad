@@ -23,6 +23,9 @@ COPY package.json pnpm-lock.yaml ./
 # Copy prisma schema so prisma generate works
 COPY prisma ./prisma/
 
+# Force flat node_modules layout (no pnpm symlinks) for Docker compatibility
+RUN echo "node-linker=hoisted" > .npmrc
+
 # Install all dependencies (including devDependencies for build stage)
 RUN pnpm install --frozen-lockfile
 
@@ -45,12 +48,6 @@ COPY . .
 
 # Generate Prisma client
 RUN ./node_modules/.bin/prisma generate
-
-# Resolve pnpm symlinks for Prisma so runner stage can copy real files.
-# pnpm stores .prisma deep in .pnpm/ virtual store, not at node_modules/.prisma.
-RUN PRISMA_STORE=$(dirname "$(dirname "$(readlink -f node_modules/@prisma/client)")") && \
-    cp -rL "$PRISMA_STORE/.prisma" /tmp/dot-prisma && \
-    cp -rL "$PRISMA_STORE/@prisma" /tmp/at-prisma
 
 # Build Next.js (produces .next/standalone with traced node_modules)
 RUN ./node_modules/.bin/next build
@@ -99,10 +96,12 @@ COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 # Copy Prisma schema (needed for potential db:push / migrations at startup)
 COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
 
-# Ensure Prisma generated client is available.
-# Copied from /tmp where we resolved pnpm symlinks in the builder stage.
-COPY --from=builder --chown=nextjs:nodejs /tmp/dot-prisma ./node_modules/.prisma
-COPY --from=builder --chown=nextjs:nodejs /tmp/at-prisma ./node_modules/@prisma
+# Remove any Prisma entries from standalone (may be incomplete or stale)
+RUN rm -rf node_modules/@prisma node_modules/.prisma
+
+# Copy Prisma generated client from builder's flat node_modules
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/.prisma ./node_modules/.prisma
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@prisma ./node_modules/@prisma
 
 # Replace the default standalone server.js with our compiled custom server
 # that includes Socket.io support
