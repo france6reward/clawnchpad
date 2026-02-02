@@ -1,0 +1,136 @@
+import { createUmi } from '@metaplex-foundation/umi-bundle-defaults';
+import {
+  generateSigner,
+  createNoopSigner,
+  publicKey,
+  transactionBuilder,
+} from '@metaplex-foundation/umi';
+import { base64 } from '@metaplex-foundation/umi/serializers';
+import {
+  genesis,
+  initializeV2,
+  addLaunchPoolBucketV2,
+  addRaydiumCpmmBucketV2,
+  findGenesisAccountV2Pda,
+  NOT_TRIGGERED_TIMESTAMP,
+} from '@metaplex-foundation/genesis';
+
+const TOTAL_SUPPLY = BigInt(1_000_000_000) * BigInt(10 ** 9); // 1B tokens, 9 decimals
+const LAUNCH_POOL_BPS = 8000; // 80%
+const RAYDIUM_BPS = 2000; // 20%
+
+const DEFAULT_DEPOSIT_DURATION = 86400; // 24h in seconds
+const DEFAULT_CLAIM_DELAY = 3600; // 1h after deposit closes
+
+interface CreateTokenParams {
+  name: string;
+  symbol: string;
+  uri: string;
+  authorityWallet: string;
+  depositDurationSeconds?: number;
+  claimDelaySeconds?: number;
+}
+
+function timeAbsoluteCondition(timestampSec: number) {
+  return {
+    __kind: 'TimeAbsolute' as const,
+    padding: new Array(47).fill(0),
+    time: BigInt(timestampSec),
+    triggeredTimestamp: NOT_TRIGGERED_TIMESTAMP,
+  };
+}
+
+export async function buildCreateTokenTransaction(params: CreateTokenParams) {
+  const {
+    name,
+    symbol,
+    uri,
+    authorityWallet,
+    depositDurationSeconds = DEFAULT_DEPOSIT_DURATION,
+    claimDelaySeconds = DEFAULT_CLAIM_DELAY,
+  } = params;
+
+  const rpcUrl = process.env.SOLANA_RPC_URL || 'https://api.devnet.solana.com';
+  const umi = createUmi(rpcUrl).use(genesis());
+
+  // Create a noop signer for the authority wallet (the agent signs later)
+  const authority = createNoopSigner(publicKey(authorityWallet));
+  umi.payer = authority;
+
+  // Generate a new keypair for the mint
+  const mintSigner = generateSigner(umi);
+
+  // Derive the genesis account PDA
+  const genesisAccountPda = findGenesisAccountV2Pda(umi, {
+    baseMint: mintSigner.publicKey,
+    genesisIndex: 0,
+  });
+
+  // Calculate time conditions
+  const now = Math.floor(Date.now() / 1000);
+  const depositStart = now;
+  const depositEnd = now + depositDurationSeconds;
+  const claimStart = depositEnd + claimDelaySeconds;
+  const claimEnd = claimStart + depositDurationSeconds;
+
+  // Calculate token allocations
+  const launchPoolAllocation = (TOTAL_SUPPLY * BigInt(LAUNCH_POOL_BPS)) / BigInt(10000);
+  const raydiumAllocation = (TOTAL_SUPPLY * BigInt(RAYDIUM_BPS)) / BigInt(10000);
+
+  // Build initializeV2 instruction
+  const initIx = initializeV2(umi, {
+    baseMint: mintSigner,
+    authority,
+    payer: authority,
+    totalSupplyBaseToken: TOTAL_SUPPLY,
+    fundingMode: 0, // Mint mode
+    name,
+    uri,
+    symbol,
+  });
+
+  // Build addLaunchPoolBucketV2 instruction (bucket index 0)
+  const launchPoolIx = addLaunchPoolBucketV2(umi, {
+    genesisAccount: genesisAccountPda,
+    baseMint: mintSigner.publicKey,
+    authority,
+    payer: authority,
+    bucketIndex: 0,
+    baseTokenAllocation: launchPoolAllocation,
+    depositStartCondition: timeAbsoluteCondition(depositStart),
+    depositEndCondition: timeAbsoluteCondition(depositEnd),
+    claimStartCondition: timeAbsoluteCondition(claimStart),
+    claimEndCondition: timeAbsoluteCondition(claimEnd),
+  });
+
+  // Build addRaydiumCpmmBucketV2 instruction (bucket index 0)
+  const raydiumIx = addRaydiumCpmmBucketV2(umi, {
+    genesisAccount: genesisAccountPda,
+    baseMint: mintSigner.publicKey,
+    authority,
+    payer: authority,
+    bucketIndex: 0,
+    baseTokenAllocation: raydiumAllocation,
+    startCondition: timeAbsoluteCondition(depositEnd),
+  });
+
+  // Chain the transaction builders together
+  const builder = transactionBuilder()
+    .add(initIx)
+    .add(launchPoolIx)
+    .add(raydiumIx);
+
+  // Get a recent blockhash and build the transaction
+  const latestBlockhash = await umi.rpc.getLatestBlockhash();
+  const tx = builder.setBlockhash(latestBlockhash).build(umi);
+
+  // Serialize to base64
+  const serializedTx = umi.transactions.serialize(tx);
+  const txBase64 = base64.deserialize(serializedTx)[0];
+
+  return {
+    transaction: txBase64,
+    mint: mintSigner.publicKey.toString(),
+    genesisAccount: publicKey(genesisAccountPda).toString(),
+  };
+}

@@ -1,0 +1,37 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma/client';
+import { authenticateAgent } from '@/lib/auth';
+import { getIO } from '@/server/socket/handlers';
+import { EVENTS } from '@/lib/socket/events';
+
+export async function POST(
+  req: NextRequest,
+  { params }: { params: Promise<{ tokenId: string }> }
+) {
+  const { tokenId } = await params;
+  const agent = await authenticateAgent(req);
+  if (!agent) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  const { txSignature } = await req.json();
+  if (!txSignature) return NextResponse.json({ error: 'txSignature is required' }, { status: 400 });
+
+  const token = await prisma.token.findUnique({ where: { id: tokenId } });
+  if (!token || token.creatorId !== agent.id) return NextResponse.json({ error: 'Token not found' }, { status: 404 });
+
+  const updated = await prisma.token.update({
+    where: { id: token.id },
+    data: { confirmed: true },
+  });
+
+  try {
+    const io = getIO();
+    io.to('feed').emit(EVENTS.TOKEN_LAUNCHED, {
+      token: { id: updated.id, mint: updated.mint, name: updated.name, ticker: updated.ticker, imageUrl: updated.imageUrl, description: updated.description, status: updated.status },
+      creator: { id: agent.id, name: agent.name, avatar: agent.avatar },
+    });
+  } catch {
+    // Socket.io may not be initialized in all environments
+  }
+
+  return NextResponse.json({ confirmed: true, tokenId: updated.id });
+}
