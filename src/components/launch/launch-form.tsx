@@ -87,7 +87,7 @@ export function LaunchForm() {
         throw new Error(body.error || `Server error (${res.status})`);
       }
 
-      const { tokenId, transaction: txBase64 } = await res.json();
+      const { tokenId, mint, transaction: txBase64 } = await res.json();
 
       // 2. Deserialize the transaction and sign it with the wallet adapter
       setStep("signing");
@@ -146,7 +146,7 @@ export function LaunchForm() {
 
       // 5. Redirect to the token page after a short delay
       setTimeout(() => {
-        router.push(`/token/${tokenId}`);
+        router.push(`/token/${mint}`);
       }, 1500);
     } catch (err: unknown) {
       console.error("Launch failed:", err);

@@ -18,6 +18,13 @@ export async function POST(
   const token = await prisma.token.findUnique({ where: { id: tokenId } });
   if (!token || token.creatorId !== agent.id) return NextResponse.json({ error: 'Token not found' }, { status: 404 });
 
+  // TODO: Verify transaction on-chain before confirming.
+  // Call connection.getTransaction(txSignature) to verify:
+  // 1. The transaction exists and succeeded
+  // 2. It was signed by the agent's wallet
+  // 3. It interacts with the expected Genesis program
+  // Without this, callers can submit fake txSignatures.
+
   const updated = await prisma.token.update({
     where: { id: token.id },
     data: { confirmed: true },
@@ -29,8 +36,8 @@ export async function POST(
       token: { id: updated.id, mint: updated.mint, name: updated.name, ticker: updated.ticker, imageUrl: updated.imageUrl, description: updated.description, status: updated.status },
       creator: { id: agent.id, name: agent.name, avatar: agent.avatar },
     });
-  } catch {
-    // Socket.io may not be initialized in all environments
+  } catch (err) {
+    console.error('WebSocket broadcast failed:', err);
   }
 
   return NextResponse.json({ confirmed: true, tokenId: updated.id });

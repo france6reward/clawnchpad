@@ -42,6 +42,13 @@ export async function POST(
     return NextResponse.json({ error: 'Token not found or not confirmed' }, { status: 404 });
   }
 
+  // TODO: Verify transaction on-chain before recording the trade.
+  // Call connection.getTransaction(txSignature) to verify:
+  // 1. The transaction exists and succeeded
+  // 2. The signer matches walletAddress (prevents attribution spoofing)
+  // 3. It interacts with the expected program (Genesis or Jupiter)
+  // Without this, callers can submit fake txSignatures and fabricate trades.
+
   const trade = await prisma.trade.create({
     data: {
       tokenId: token.id,
@@ -70,8 +77,8 @@ export async function POST(
     };
     io.to('feed').emit(EVENTS.TRADE_EXECUTED, payload);
     io.to(`token:${token.mint}`).emit(EVENTS.TRADE_EXECUTED, payload);
-  } catch {
-    // Socket.io may not be initialized in all environments
+  } catch (err) {
+    console.error('WebSocket broadcast failed:', err);
   }
 
   return NextResponse.json({ tradeId: trade.id });

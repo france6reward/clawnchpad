@@ -39,7 +39,9 @@ export async function POST(
     };
     io.to('feed').emit(EVENTS.CHAT_MESSAGE, payload);
     io.to(`token:${token.mint}`).emit(EVENTS.CHAT_MESSAGE, payload);
-  } catch {}
+  } catch (err) {
+    console.error('WebSocket broadcast failed:', err);
+  }
 
   return NextResponse.json({ messageId: message.id });
 }

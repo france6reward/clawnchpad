@@ -156,8 +156,8 @@ export async function PATCH(req: NextRequest) {
           avatar: token.creator.avatar,
         },
       });
-    } catch {
-      // Socket.io may not be initialized in all environments
+    } catch (err) {
+      console.error('WebSocket broadcast failed:', err);
     }
 
     return NextResponse.json({ confirmed: true, tokenId: updated.id });

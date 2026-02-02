@@ -31,7 +31,9 @@ export async function POST(req: NextRequest) {
       createdAt: message.createdAt.toISOString(),
     };
     io.to('feed').emit(EVENTS.CHAT_MESSAGE, payload);
-  } catch {}
+  } catch (err) {
+    console.error('WebSocket broadcast failed:', err);
+  }
 
   return NextResponse.json({ messageId: message.id });
 }

@@ -103,13 +103,13 @@ export async function buildCreateTokenTransaction(params: CreateTokenParams) {
     claimEndCondition: timeAbsoluteCondition(claimEnd),
   });
 
-  // Build addRaydiumCpmmBucketV2 instruction (bucket index 0)
+  // Build addRaydiumCpmmBucketV2 instruction (bucket index 1)
   const raydiumIx = addRaydiumCpmmBucketV2(umi, {
     genesisAccount: genesisAccountPda,
     baseMint: mintSigner.publicKey,
     authority,
     payer: authority,
-    bucketIndex: 0,
+    bucketIndex: 1,
     baseTokenAllocation: raydiumAllocation,
     startCondition: timeAbsoluteCondition(depositEnd),
   });

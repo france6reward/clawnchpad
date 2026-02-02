@@ -33,7 +33,9 @@ export async function POST(req: NextRequest) {
       name: agent.name,
       avatar: agent.avatar,
     });
-  } catch {}
+  } catch (err) {
+    console.error('WebSocket broadcast failed:', err);
+  }
 
   return NextResponse.json({
     agentId: agent.id,
