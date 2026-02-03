@@ -22,6 +22,7 @@ import {
   createAssociatedToken,
   transferSol,
   syncNative,
+  fetchToken,
 } from '@metaplex-foundation/mpl-toolbox';
 
 const WSOL_MINT = 'So11111111111111111111111111111111111111112';
@@ -56,27 +57,49 @@ export async function buildDepositTransaction(
     owner: publicKey(walletAddress),
   });
 
-  // 1. Create wSOL ATA (idempotent - safe even if exists)
-  const createAtaIx = createAssociatedToken(umi, {
-    payer: wallet,
-    ata: depositorWsolAta,
-    owner: publicKey(walletAddress),
-    mint: publicKey(WSOL_MINT),
-  });
+  // Check existing wSOL balance
+  let existingWsolBalance = BigInt(0);
+  try {
+    const tokenAccount = await fetchToken(umi, depositorWsolAta);
+    existingWsolBalance = tokenAccount.amount;
+  } catch {
+    // ATA doesn't exist yet, balance is 0
+  }
 
-  // 2. Transfer native SOL to wSOL ATA
-  const transferIx = transferSol(umi, {
-    source: wallet,
-    destination: depositorWsolAta,
-    amount: { basisPoints: amountLamports, identifier: 'SOL', decimals: 9 },
-  });
+  // Calculate how much additional SOL needs to be wrapped
+  const additionalWrapNeeded = amountLamports > existingWsolBalance
+    ? amountLamports - existingWsolBalance
+    : BigInt(0);
 
-  // 3. Sync native to convert SOL balance to wSOL balance
-  const syncIx = syncNative(umi, {
-    account: depositorWsolAta,
-  });
+  let builder = transactionBuilder();
 
-  // 4. Deposit instruction
+  // 1. Create wSOL ATA if needed (idempotent - safe even if exists)
+  if (existingWsolBalance === BigInt(0)) {
+    const createAtaIx = createAssociatedToken(umi, {
+      payer: wallet,
+      ata: depositorWsolAta,
+      owner: publicKey(walletAddress),
+      mint: publicKey(WSOL_MINT),
+    });
+    builder = builder.add(createAtaIx);
+  }
+
+  // 2. Only transfer and sync if we need more wSOL
+  if (additionalWrapNeeded > BigInt(0)) {
+    const transferIx = transferSol(umi, {
+      source: wallet,
+      destination: depositorWsolAta,
+      amount: { basisPoints: additionalWrapNeeded, identifier: 'SOL', decimals: 9 },
+    });
+
+    const syncIx = syncNative(umi, {
+      account: depositorWsolAta,
+    });
+
+    builder = builder.add(transferIx).add(syncIx);
+  }
+
+  // 3. Deposit instruction
   const depositIx = depositLaunchPoolV2(umi, {
     genesisAccount: publicKey(genesisAccount),
     bucket,
@@ -86,12 +109,7 @@ export async function buildDepositTransaction(
     amountQuoteToken: amountLamports,
   });
 
-  // Build with all instructions
-  const builder = transactionBuilder()
-    .add(createAtaIx)
-    .add(transferIx)
-    .add(syncIx)
-    .add(depositIx);
+  builder = builder.add(depositIx);
 
   const latestBlockhash = await umi.rpc.getLatestBlockhash();
   const tx = builder.setBlockhash(latestBlockhash).build(umi);
