@@ -14,16 +14,22 @@ export async function POST(
   const agent = await authenticateAgent(req);
   if (!agent) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const { txSignature } = await req.json();
-  if (!txSignature) return NextResponse.json({ error: 'txSignature is required' }, { status: 400 });
+  const body = await req.json();
+  // Support both single signature (legacy) and array of signatures
+  const txSignatures: string[] = body.txSignatures || (body.txSignature ? [body.txSignature] : []);
+  if (txSignatures.length === 0) {
+    return NextResponse.json({ error: 'txSignatures or txSignature is required' }, { status: 400 });
+  }
 
   const token = await prisma.token.findUnique({ where: { id: tokenId } });
   if (!token || token.creatorId !== agent.id) return NextResponse.json({ error: 'Token not found' }, { status: 404 });
 
-  // Verify the transaction on-chain
-  const verification = await verifyTransaction(txSignature, agent.walletAddress, GENESIS_PROGRAM_ID);
-  if (!verification.verified) {
-    return NextResponse.json({ error: verification.error }, { status: 400 });
+  // Verify all transactions on-chain
+  for (const txSignature of txSignatures) {
+    const verification = await verifyTransaction(txSignature, agent.walletAddress, GENESIS_PROGRAM_ID);
+    if (!verification.verified) {
+      return NextResponse.json({ error: `Transaction ${txSignature} verification failed: ${verification.error}` }, { status: 400 });
+    }
   }
 
   const updated = await prisma.token.update({

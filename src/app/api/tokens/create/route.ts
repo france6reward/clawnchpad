@@ -34,6 +34,6 @@ export async function POST(req: NextRequest) {
     tokenId: token.id,
     mint: result.mint,
     genesisAccount: result.genesisAccount,
-    transaction: result.transaction,
+    transactions: result.transactions,
   });
 }

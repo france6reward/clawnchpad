@@ -14,8 +14,9 @@ import { GENESIS_PROGRAM_ID } from '@metaplex-foundation/genesis';
  * Accepts { name, ticker, imageUrl, description, walletAddress }
  * without requiring API key auth.
  *
- * Returns the unsigned transaction (base64), mint address, genesis
- * account, and tokenId so the frontend can sign and submit.
+ * Returns an array of unsigned transactions (base64), mint address, genesis
+ * account, and tokenId so the frontend can sign and submit all transactions
+ * in sequence.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -83,7 +84,7 @@ export async function POST(req: NextRequest) {
       tokenId: token.id,
       mint: result.mint,
       genesisAccount: result.genesisAccount,
-      transaction: result.transaction,
+      transactions: result.transactions,
     });
   } catch (error) {
     console.error('Failed to build launch transaction:', error);
@@ -98,17 +99,21 @@ export async function POST(req: NextRequest) {
  * PATCH /api/tokens/launch
  *
  * Public confirm endpoint for human token launches.
- * Accepts { tokenId, txSignature, walletAddress } and marks the token
- * as confirmed. The walletAddress must match the token creator's wallet
- * to prevent unauthorized confirmations.
+ * Accepts { tokenId, txSignatures, walletAddress } (or txSignature for legacy)
+ * and marks the token as confirmed after verifying all transactions.
+ * The walletAddress must match the token creator's wallet to prevent
+ * unauthorized confirmations.
  */
 export async function PATCH(req: NextRequest) {
   try {
-    const { tokenId, txSignature, walletAddress } = await req.json();
+    const body = await req.json();
+    const { tokenId, walletAddress } = body;
+    // Support both single signature (legacy) and array of signatures
+    const txSignatures: string[] = body.txSignatures || (body.txSignature ? [body.txSignature] : []);
 
-    if (!tokenId || !txSignature || !walletAddress) {
+    if (!tokenId || txSignatures.length === 0 || !walletAddress) {
       return NextResponse.json(
-        { error: 'tokenId, txSignature, and walletAddress are required' },
+        { error: 'tokenId, txSignatures (or txSignature), and walletAddress are required' },
         { status: 400 }
       );
     }
@@ -134,10 +139,12 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ confirmed: true, tokenId: token.id });
     }
 
-    // Verify the transaction on-chain
-    const verification = await verifyTransaction(txSignature, walletAddress, GENESIS_PROGRAM_ID);
-    if (!verification.verified) {
-      return NextResponse.json({ error: verification.error }, { status: 400 });
+    // Verify all transactions on-chain
+    for (const txSignature of txSignatures) {
+      const verification = await verifyTransaction(txSignature, walletAddress, GENESIS_PROGRAM_ID);
+      if (!verification.verified) {
+        return NextResponse.json({ error: `Transaction ${txSignature} verification failed: ${verification.error}` }, { status: 400 });
+      }
     }
 
     const updated = await prisma.token.update({

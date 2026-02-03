@@ -115,22 +115,36 @@ export async function buildCreateTokenTransaction(params: CreateTokenParams) {
     startCondition: timeAbsoluteCondition(depositEnd),
   });
 
-  // Chain the transaction builders together
-  const builder = transactionBuilder()
-    .add(initIx)
-    .add(launchPoolIx)
-    .add(raydiumIx);
-
-  // Get a recent blockhash and build the transaction
+  // Get a recent blockhash for all transactions
   const latestBlockhash = await umi.rpc.getLatestBlockhash();
-  const tx = builder.setBlockhash(latestBlockhash).build(umi);
 
-  // Serialize to base64
-  const serializedTx = umi.transactions.serialize(tx);
-  const txBase64 = base64.deserialize(serializedTx)[0];
+  // Build separate transactions to avoid size limits
+  // Transaction 1: Initialize the token and genesis account
+  const initTx = transactionBuilder()
+    .add(initIx)
+    .setBlockhash(latestBlockhash)
+    .build(umi);
+
+  // Transaction 2: Add launch pool bucket
+  const launchPoolTx = transactionBuilder()
+    .add(launchPoolIx)
+    .setBlockhash(latestBlockhash)
+    .build(umi);
+
+  // Transaction 3: Add Raydium CPMM bucket
+  const raydiumTx = transactionBuilder()
+    .add(raydiumIx)
+    .setBlockhash(latestBlockhash)
+    .build(umi);
+
+  // Serialize all transactions to base64
+  const transactions = [initTx, launchPoolTx, raydiumTx].map((tx) => {
+    const serialized = umi.transactions.serialize(tx);
+    return base64.deserialize(serialized)[0];
+  });
 
   return {
-    transaction: txBase64,
+    transactions,
     mint: mintSigner.publicKey.toString(),
     genesisAccount: publicKey(genesisAccountPda).toString(),
   };
