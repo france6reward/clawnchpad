@@ -1,11 +1,10 @@
 import { createServer, IncomingMessage, ServerResponse } from 'http';
 import { spawn } from 'child_process';
 import path from 'path';
-import next from 'next';
+import fs from 'fs';
 import { Server as SocketIOServer } from 'socket.io';
 import { setupSocketHandlers } from './socket/handlers';
 
-const dev = process.env.NODE_ENV !== 'production';
 const hostname = '0.0.0.0';
 const port = parseInt(process.env.PORT || '3000', 10);
 
@@ -38,7 +37,17 @@ async function initialize(): Promise<void> {
     await runPrismaDbPush();
 
     console.log('> Preparing Next.js...');
-    const app = next({ dev, hostname, port });
+
+    // Read the pre-baked config from the standalone build output.
+    // Must set __NEXT_PRIVATE_STANDALONE_CONFIG before requiring 'next'
+    // so Next.js uses it instead of trying to load webpack (not in standalone).
+    const serverFilesPath = path.join(process.cwd(), '.next', 'required-server-files.json');
+    const { config: nextConfig } = JSON.parse(fs.readFileSync(serverFilesPath, 'utf8'));
+    process.env.__NEXT_PRIVATE_STANDALONE_CONFIG = JSON.stringify(nextConfig);
+
+    // Dynamic require — must happen AFTER env var is set
+    const next = require('next');
+    const app = next({ dev: false, hostname, port });
     const handle = app.getRequestHandler();
     await app.prepare();
     console.log('> Next.js ready');
