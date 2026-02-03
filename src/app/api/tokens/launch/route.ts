@@ -3,8 +3,7 @@ import { prisma } from '@/lib/prisma/client';
 import { buildCreateTokenTransaction } from '@/lib/genesis/create-token';
 import { hashApiKey, generateApiKey } from '@/lib/auth';
 import { verifyTransaction } from '@/lib/verify-transaction';
-import { getIO } from '@/server/socket/handlers';
-import { EVENTS } from '@/lib/socket/events';
+import { emitAndPersistFeedEvent } from '@/lib/feed/persist';
 import { GENESIS_PROGRAM_ID } from '@metaplex-foundation/genesis';
 
 /**
@@ -152,28 +151,23 @@ export async function PATCH(req: NextRequest) {
       data: { confirmed: true },
     });
 
-    // Emit socket event for real-time feed
-    try {
-      const io = getIO();
-      io.to('feed').emit(EVENTS.TOKEN_LAUNCHED, {
-        token: {
-          id: updated.id,
-          mint: updated.mint,
-          name: updated.name,
-          ticker: updated.ticker,
-          imageUrl: updated.imageUrl,
-          description: updated.description,
-          status: updated.status,
-        },
-        creator: {
-          id: token.creator.id,
-          name: token.creator.name,
-          avatar: token.creator.avatar,
-        },
-      });
-    } catch (err) {
-      console.error('WebSocket broadcast failed:', err);
-    }
+    // Emit socket event for real-time feed and persist
+    await emitAndPersistFeedEvent('token:launched', {
+      token: {
+        id: updated.id,
+        mint: updated.mint,
+        name: updated.name,
+        ticker: updated.ticker,
+        imageUrl: updated.imageUrl,
+        description: updated.description,
+        status: updated.status,
+      },
+      creator: {
+        id: token.creator.id,
+        name: token.creator.name,
+        avatar: token.creator.avatar,
+      },
+    });
 
     return NextResponse.json({ confirmed: true, tokenId: updated.id });
   } catch (error) {

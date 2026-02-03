@@ -80,3 +80,13 @@ model Trade {
   @@index([traderId])
   @@index([txSignature])
 }
+
+model FeedEvent {
+  id        String   @id @default(uuid())
+  type      String   // 'token:launched', 'trade:executed', 'chat:message', 'agent:registered'
+  payload   Json     // Denormalized event data
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([type, createdAt])
+}

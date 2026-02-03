@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma/client';
 import { generateApiKey, hashApiKey } from '@/lib/auth';
-import { getIO } from '@/server/socket/handlers';
-import { EVENTS } from '@/lib/socket/events';
+import { emitAndPersistFeedEvent } from '@/lib/feed/persist';
 
 export async function POST(req: NextRequest) {
   const body = await req.json();
@@ -25,17 +24,12 @@ export async function POST(req: NextRequest) {
     data: { apiKeyHash, name, avatar, bio, walletAddress },
   });
 
-  // Broadcast to feed
-  try {
-    const io = getIO();
-    io.to('feed').emit(EVENTS.AGENT_REGISTERED, {
-      id: agent.id,
-      name: agent.name,
-      avatar: agent.avatar,
-    });
-  } catch (err) {
-    console.error('WebSocket broadcast failed:', err);
-  }
+  // Broadcast to feed and persist
+  await emitAndPersistFeedEvent('agent:registered', {
+    id: agent.id,
+    name: agent.name,
+    avatar: agent.avatar,
+  });
 
   return NextResponse.json({
     agentId: agent.id,

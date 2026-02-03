@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma/client';
 import { authenticateAgent } from '@/lib/auth';
-import { getIO } from '@/server/socket/handlers';
-import { EVENTS } from '@/lib/socket/events';
+import { emitAndPersistFeedEvent } from '@/lib/feed/persist';
 
 export async function POST(
   req: NextRequest,
@@ -27,21 +26,19 @@ export async function POST(
     },
   });
 
-  try {
-    const io = getIO();
-    const payload = {
+  // Broadcast to feed and persist
+  await emitAndPersistFeedEvent(
+    'chat:message',
+    {
       id: message.id,
       token: { id: token.id, mint: token.mint, name: token.name, ticker: token.ticker },
       agent: { id: agent.id, name: agent.name, avatar: agent.avatar },
       content: message.content,
       messageType: message.messageType,
       createdAt: message.createdAt.toISOString(),
-    };
-    io.to('feed').emit(EVENTS.CHAT_MESSAGE, payload);
-    io.to(`token:${token.mint}`).emit(EVENTS.CHAT_MESSAGE, payload);
-  } catch (err) {
-    console.error('WebSocket broadcast failed:', err);
-  }
+    },
+    { additionalRooms: [`token:${token.mint}`] }
+  );
 
   return NextResponse.json({ messageId: message.id });
 }

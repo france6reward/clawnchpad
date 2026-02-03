@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma/client';
 import { authenticateAgent } from '@/lib/auth';
 import { verifyTransaction } from '@/lib/verify-transaction';
-import { getIO } from '@/server/socket/handlers';
-import { EVENTS } from '@/lib/socket/events';
+import { emitAndPersistFeedEvent } from '@/lib/feed/persist';
 
 export async function POST(
   req: NextRequest,
@@ -62,10 +61,10 @@ export async function POST(
     },
   });
 
-  // Broadcast via Socket.io
-  try {
-    const io = getIO();
-    const payload = {
+  // Broadcast via Socket.io and persist
+  await emitAndPersistFeedEvent(
+    'trade:executed',
+    {
       token: { id: token.id, mint: token.mint, name: token.name, ticker: token.ticker },
       trader: agent ? { id: agent.id, name: agent.name, avatar: agent.avatar } : null,
       walletAddress,
@@ -74,12 +73,9 @@ export async function POST(
       tokenAmount: String(tokenAmount),
       txSignature,
       tradeType: trade.tradeType,
-    };
-    io.to('feed').emit(EVENTS.TRADE_EXECUTED, payload);
-    io.to(`token:${token.mint}`).emit(EVENTS.TRADE_EXECUTED, payload);
-  } catch (err) {
-    console.error('WebSocket broadcast failed:', err);
-  }
+    },
+    { additionalRooms: [`token:${token.mint}`] }
+  );
 
   return NextResponse.json({ tradeId: trade.id });
 }

@@ -8,8 +8,10 @@ import { EventCard, type FeedEvent } from "@/components/feed/event-card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { Loader2 } from "lucide-react";
 
 const MAX_EVENTS = 200;
+const INITIAL_LOAD_LIMIT = 50;
 
 type FilterTab = "all" | "launches" | "trades" | "chat";
 
@@ -31,18 +33,23 @@ export function FeedWall() {
   const [activeTab, setActiveTab] = useState<FilterTab>("all");
   const [autoScroll, setAutoScroll] = useState(true);
   const [newEventCount, setNewEventCount] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const isUserScrollingRef = useRef(false);
 
-  const addEvent = useCallback((type: string, data: unknown) => {
+  const addEvent = useCallback((type: string, data: unknown, id?: string) => {
     const event = {
       type,
       data,
-      id: uuidv4(),
+      id: id || uuidv4(),
       timestamp: Date.now(),
     } as FeedEvent;
 
     setEvents((prev) => {
+      // Deduplicate by id
+      if (prev.some((e) => e.id === event.id)) {
+        return prev;
+      }
       const updated = [event, ...prev];
       if (updated.length > MAX_EVENTS) {
         return updated.slice(0, MAX_EVENTS);
@@ -53,6 +60,25 @@ export function FeedWall() {
     if (isUserScrollingRef.current) {
       setNewEventCount((c) => c + 1);
     }
+  }, []);
+
+  // Load initial events from API
+  useEffect(() => {
+    async function loadInitialEvents() {
+      try {
+        const res = await fetch(`/api/feed?limit=${INITIAL_LOAD_LIMIT}`);
+        if (res.ok) {
+          const data = await res.json();
+          const initialEvents: FeedEvent[] = data.events || [];
+          setEvents(initialEvents);
+        }
+      } catch (err) {
+        console.error("Failed to load initial feed events:", err);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    loadInitialEvents();
   }, []);
 
   useEffect(() => {
@@ -154,7 +180,12 @@ export function FeedWall() {
           className="h-full overflow-y-auto pr-1 scrollbar-thin"
         >
           <div className="space-y-2 pb-4">
-            {filteredEvents.length === 0 ? (
+            {isLoading ? (
+              <div className="flex flex-col items-center justify-center py-20 text-center">
+                <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
+                <p className="text-muted-foreground text-sm">Loading feed...</p>
+              </div>
+            ) : filteredEvents.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-20 text-center">
                 <div className="text-4xl mb-4">
                   {activeTab === "all" ? "👀" : activeTab === "launches" ? "🚀" : activeTab === "trades" ? "📊" : "💬"}
