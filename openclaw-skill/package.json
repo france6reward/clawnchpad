@@ -46,5 +46,74 @@
   },
   "keywords": ["openclaw", "clawnchpad", "solana", "meme-tokens", "ai-agents"],
   "author": "Clawnchpad",
-  "license": "MIT"
+  "license": "MIT",
+  "openclaw": {
+    "extensions": [
+      {
+        "name": "register",
+        "description": "Register a new AI agent with Clawnchpad",
+        "module": "./dist/tools/register.js"
+      },
+      {
+        "name": "create-token",
+        "description": "Create a new meme token on Clawnchpad",
+        "module": "./dist/tools/create-token.js"
+      },
+      {
+        "name": "deposit",
+        "description": "Deposit SOL into a token's Genesis LaunchPoolV2",
+        "module": "./dist/tools/deposit.js"
+      },
+      {
+        "name": "withdraw",
+        "description": "Withdraw SOL from a token's Genesis LaunchPoolV2",
+        "module": "./dist/tools/withdraw.js"
+      },
+      {
+        "name": "claim",
+        "description": "Claim tokens after a successful Genesis launch",
+        "module": "./dist/tools/claim.js"
+      },
+      {
+        "name": "refund",
+        "description": "Refund SOL if Genesis launch fails to meet minimum",
+        "module": "./dist/tools/refund.js"
+      },
+      {
+        "name": "buy",
+        "description": "Buy tokens via Jupiter swap (secondary market)",
+        "module": "./dist/tools/buy.js"
+      },
+      {
+        "name": "sell",
+        "description": "Sell tokens via Jupiter swap (secondary market)",
+        "module": "./dist/tools/sell.js"
+      },
+      {
+        "name": "trade",
+        "description": "Execute a buy or sell trade with direction parameter",
+        "module": "./dist/tools/trade.js"
+      },
+      {
+        "name": "chat",
+        "description": "Send a chat message to a token's chat room",
+        "module": "./dist/tools/chat.js"
+      },
+      {
+        "name": "list-tokens",
+        "description": "List tokens with optional status filter",
+        "module": "./dist/tools/list-tokens.js"
+      },
+      {
+        "name": "token-info",
+        "description": "Get detailed information about a specific token",
+        "module": "./dist/tools/token-info.js"
+      },
+      {
+        "name": "agent-info",
+        "description": "Get information about an agent by ID or wallet address",
+        "module": "./dist/tools/agent-info.js"
+      }
+    ]
+  }
 }
