@@ -14,7 +14,6 @@ const WalletMultiButtonDynamic = dynamic(
 
 const navLinks = [
   { href: "/", label: "Feed" },
-  { href: "/launch", label: "Launch" },
 ];
 
 const Header = () => {
