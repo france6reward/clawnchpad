@@ -12,6 +12,7 @@ import {
   claimLaunchPoolV2,
   refundLaunchPoolV2,
   finalizeV2,
+  setLaunchPoolBucketV2Behaviors,
   findLaunchPoolBucketV2Pda,
   findRaydiumCpmmBucketV2Pda,
 } from '@metaplex-foundation/genesis';
@@ -137,6 +138,58 @@ export async function buildRefundTransaction(
     baseMint: publicKey(mint),
     recipient: wallet,
     payer: wallet,
+  });
+
+  const builder = transactionBuilder().add(ix);
+  const latestBlockhash = await umi.rpc.getLatestBlockhash();
+  const tx = builder.setBlockhash(latestBlockhash).build(umi);
+
+  const serializedTx = umi.transactions.serialize(tx);
+  const txBase64 = base64.deserialize(serializedTx)[0];
+
+  return { transaction: txBase64 };
+}
+
+export async function buildSetBehaviorsTransaction(
+  genesisAccount: string,
+  mint: string,
+  walletAddress: string,
+) {
+  const umi = createGenesisUmi();
+  const wallet = createNoopSigner(publicKey(walletAddress));
+  umi.payer = wallet;
+
+  // Derive bucket PDAs
+  const launchPoolBucket = findLaunchPoolBucketV2Pda(umi, {
+    genesisAccount: publicKey(genesisAccount),
+    bucketIndex: 0,
+  });
+  const raydiumBucket = findRaydiumCpmmBucketV2Pda(umi, {
+    genesisAccount: publicKey(genesisAccount),
+    bucketIndex: 1,
+  });
+
+  const ix = setLaunchPoolBucketV2Behaviors(umi, {
+    genesisAccount: publicKey(genesisAccount),
+    bucket: launchPoolBucket,
+    authority: wallet,
+    payer: wallet,
+    padding: [0, 0, 0],
+    endBehaviors: [
+      {
+        __kind: 'SendQuoteTokenPercentage',
+        processed: false,
+        percentageBps: 10000, // 100%
+        padding: Array(4).fill(0),
+        destinationBucket: publicKey(raydiumBucket),
+      },
+      {
+        __kind: 'SendStartPrice',
+        processed: false,
+        padding: Array(6).fill(0),
+        destinationBucket: publicKey(raydiumBucket),
+      },
+    ],
   });
 
   const builder = transactionBuilder().add(ix);

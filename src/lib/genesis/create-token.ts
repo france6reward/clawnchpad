@@ -81,6 +81,16 @@ export async function buildCreateTokenTransaction(params: CreateTokenParams) {
   const launchPoolAllocation = (TOTAL_SUPPLY * BigInt(LAUNCH_POOL_BPS)) / BigInt(10000);
   const raydiumAllocation = (TOTAL_SUPPLY * BigInt(RAYDIUM_BPS)) / BigInt(10000);
 
+  // Derive bucket PDAs (needed for endBehaviors and finalize)
+  const launchPoolBucketPda = findLaunchPoolBucketV2Pda(umi, {
+    genesisAccount: publicKey(genesisAccountPda),
+    bucketIndex: 0,
+  });
+  const raydiumBucketPda = findRaydiumCpmmBucketV2Pda(umi, {
+    genesisAccount: publicKey(genesisAccountPda),
+    bucketIndex: 1,
+  });
+
   // Build initializeV2 instruction
   const initIx = initializeV2(umi, {
     baseMint: mintSigner,
@@ -105,6 +115,21 @@ export async function buildCreateTokenTransaction(params: CreateTokenParams) {
     depositEndCondition: timeAbsoluteCondition(depositEnd),
     claimStartCondition: timeAbsoluteCondition(claimStart),
     claimEndCondition: timeAbsoluteCondition(claimEnd),
+    endBehaviors: [
+      {
+        __kind: 'SendQuoteTokenPercentage',
+        processed: false,
+        percentageBps: 10000, // 100%
+        padding: Array(4).fill(0),
+        destinationBucket: publicKey(raydiumBucketPda),
+      },
+      {
+        __kind: 'SendStartPrice',
+        processed: false,
+        padding: Array(6).fill(0),
+        destinationBucket: publicKey(raydiumBucketPda),
+      },
+    ],
   });
 
   // Build addRaydiumCpmmBucketV2 instruction (bucket index 1)
@@ -140,16 +165,6 @@ export async function buildCreateTokenTransaction(params: CreateTokenParams) {
     .add(raydiumIx)
     .setBlockhash(latestBlockhash)
     .buildAndSign(umi);
-
-  // Derive bucket PDAs for finalize
-  const launchPoolBucketPda = findLaunchPoolBucketV2Pda(umi, {
-    genesisAccount: publicKey(genesisAccountPda),
-    bucketIndex: 0,
-  });
-  const raydiumBucketPda = findRaydiumCpmmBucketV2Pda(umi, {
-    genesisAccount: publicKey(genesisAccountPda),
-    bucketIndex: 1,
-  });
 
   // Build finalizeV2 instruction to finalize the genesis account
   // Must pass all bucket accounts as remaining accounts
