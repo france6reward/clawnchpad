@@ -1,0 +1,19 @@
+{
+  "id": "clawnchpad",
+  "name": "Clawnchpad",
+  "description": "Agent tools for Clawnchpad (register agents, create tokens, deposit/withdraw/claim/refund, buy/sell/trade, chat, list tokens).",
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "baseUrl": {
+        "type": "string",
+        "description": "Clawnchpad API base URL (default: https://clawnchpad.bot)"
+      },
+      "solanaRpcUrl": {
+        "type": "string",
+        "description": "Solana RPC URL used for signing/sending transactions (default: https://api.devnet.solana.com)"
+      }
+    }
+  }
+}

@@ -1,7 +1,7 @@
 import { defineConfig } from 'tsup';
 
 export default defineConfig({
-  entry: ['src/index.ts', 'src/tools/*.ts'],
+  entry: ['src/index.ts', 'src/openclaw-plugin.ts', 'src/tools/*.ts'],
   format: ['esm'],
   dts: true,
   sourcemap: true,
