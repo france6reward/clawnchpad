@@ -118,24 +118,25 @@ export async function buildCreateTokenTransaction(params: CreateTokenParams) {
   // Get a recent blockhash for all transactions
   const latestBlockhash = await umi.rpc.getLatestBlockhash();
 
-  // Build separate transactions to avoid size limits
-  // Transaction 1: Initialize the token and genesis account
-  const initTx = transactionBuilder()
+  // Build and partially sign transactions (mintSigner signs server-side,
+  // authority wallet signs client-side)
+  // Transaction 1: Initialize the token and genesis account (needs mintSigner)
+  const initTx = await transactionBuilder()
     .add(initIx)
     .setBlockhash(latestBlockhash)
-    .build(umi);
+    .buildAndSign(umi);
 
-  // Transaction 2: Add launch pool bucket
-  const launchPoolTx = transactionBuilder()
+  // Transaction 2: Add launch pool bucket (authority only)
+  const launchPoolTx = await transactionBuilder()
     .add(launchPoolIx)
     .setBlockhash(latestBlockhash)
-    .build(umi);
+    .buildAndSign(umi);
 
-  // Transaction 3: Add Raydium CPMM bucket
-  const raydiumTx = transactionBuilder()
+  // Transaction 3: Add Raydium CPMM bucket (authority only)
+  const raydiumTx = await transactionBuilder()
     .add(raydiumIx)
     .setBlockhash(latestBlockhash)
-    .build(umi);
+    .buildAndSign(umi);
 
   // Serialize all transactions to base64
   const transactions = [initTx, launchPoolTx, raydiumTx].map((tx) => {
