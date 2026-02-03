@@ -14,6 +14,7 @@ import {
   findGenesisAccountV2Pda,
   NOT_TRIGGERED_TIMESTAMP,
 } from '@metaplex-foundation/genesis';
+import { mplToolbox } from '@metaplex-foundation/mpl-toolbox';
 
 const TOTAL_SUPPLY = BigInt(1_000_000_000) * BigInt(10 ** 9); // 1B tokens, 9 decimals
 const LAUNCH_POOL_BPS = 8000; // 80%
@@ -51,7 +52,7 @@ export async function buildCreateTokenTransaction(params: CreateTokenParams) {
   } = params;
 
   const rpcUrl = process.env.SOLANA_RPC_URL || 'https://api.devnet.solana.com';
-  const umi = createUmi(rpcUrl).use(genesis());
+  const umi = createUmi(rpcUrl).use(mplToolbox()).use(genesis());
 
   // Create a noop signer for the authority wallet (the agent signs later)
   const authority = createNoopSigner(publicKey(authorityWallet));
