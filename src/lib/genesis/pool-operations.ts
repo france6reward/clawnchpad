@@ -11,7 +11,9 @@ import {
   withdrawLaunchPoolV2,
   claimLaunchPoolV2,
   refundLaunchPoolV2,
+  finalizeV2,
   findLaunchPoolBucketV2Pda,
+  findRaydiumCpmmBucketV2Pda,
 } from '@metaplex-foundation/genesis';
 import { mplToolbox } from '@metaplex-foundation/mpl-toolbox';
 
@@ -136,6 +138,45 @@ export async function buildRefundTransaction(
     recipient: wallet,
     payer: wallet,
   });
+
+  const builder = transactionBuilder().add(ix);
+  const latestBlockhash = await umi.rpc.getLatestBlockhash();
+  const tx = builder.setBlockhash(latestBlockhash).build(umi);
+
+  const serializedTx = umi.transactions.serialize(tx);
+  const txBase64 = base64.deserialize(serializedTx)[0];
+
+  return { transaction: txBase64 };
+}
+
+export async function buildFinalizeTransaction(
+  genesisAccount: string,
+  mint: string,
+  walletAddress: string,
+) {
+  const umi = createGenesisUmi();
+  const wallet = createNoopSigner(publicKey(walletAddress));
+  umi.payer = wallet;
+
+  // Derive both bucket PDAs
+  const launchPoolBucket = findLaunchPoolBucketV2Pda(umi, {
+    genesisAccount: publicKey(genesisAccount),
+    bucketIndex: 0,
+  });
+  const raydiumBucket = findRaydiumCpmmBucketV2Pda(umi, {
+    genesisAccount: publicKey(genesisAccount),
+    bucketIndex: 1,
+  });
+
+  // Build finalizeV2 with bucket accounts as remaining accounts
+  const ix = finalizeV2(umi, {
+    genesisAccount: publicKey(genesisAccount),
+    baseMint: publicKey(mint),
+    authority: wallet,
+  }).addRemainingAccounts([
+    { pubkey: publicKey(launchPoolBucket), isSigner: false, isWritable: false },
+    { pubkey: publicKey(raydiumBucket), isSigner: false, isWritable: false },
+  ]);
 
   const builder = transactionBuilder().add(ix);
   const latestBlockhash = await umi.rpc.getLatestBlockhash();

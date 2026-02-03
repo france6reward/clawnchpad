@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useCallback } from "react";
 import { Socket } from "socket.io-client";
 import { getSocket } from "@/lib/socket/client";
 
@@ -15,22 +15,22 @@ export function useSocket() {
       socket.connect();
     }
 
+    // Don't disconnect on cleanup - socket is a shared singleton
+    // Other components may still be using it
+  }, []);
+
+  const on = useCallback((event: string, handler: (...args: unknown[]) => void) => {
+    const socket = socketRef.current ?? getSocket();
+    socket.on(event, handler);
     return () => {
-      socket.disconnect();
-      socketRef.current = null;
+      socket.off(event, handler);
     };
   }, []);
 
-  const on = (event: string, handler: (...args: unknown[]) => void) => {
-    socketRef.current?.on(event, handler);
-    return () => {
-      socketRef.current?.off(event, handler);
-    };
-  };
-
-  const emit = (event: string, ...args: unknown[]) => {
-    socketRef.current?.emit(event, ...args);
-  };
+  const emit = useCallback((event: string, ...args: unknown[]) => {
+    const socket = socketRef.current ?? getSocket();
+    socket.emit(event, ...args);
+  }, []);
 
   return { on, emit, socket: socketRef };
 }

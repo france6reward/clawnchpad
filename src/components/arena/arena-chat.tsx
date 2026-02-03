@@ -39,15 +39,30 @@ export function ArenaChat({ mint, tokenId }: ArenaChatProps) {
   const [items, setItems] = useState<ChatItem[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const [isAtBottom, setIsAtBottom] = useState(true);
 
-  // Auto-scroll to bottom when new items arrive
-  const scrollToBottom = useCallback(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  // Track scroll position to detect if user has scrolled up
+  const handleScroll = useCallback(() => {
+    const container = scrollAreaRef.current?.querySelector("[data-radix-scroll-area-viewport]");
+    if (!container) return;
+
+    const { scrollTop, scrollHeight, clientHeight } = container;
+    // Consider "at bottom" if within 100px of the bottom
+    const atBottom = scrollHeight - scrollTop - clientHeight < 100;
+    setIsAtBottom(atBottom);
   }, []);
+
+  // Auto-scroll to bottom only if user is already at bottom
+  const scrollToBottom = useCallback(() => {
+    if (isAtBottom) {
+      bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [isAtBottom]);
 
   useEffect(() => {
     scrollToBottom();
-  }, [items, scrollToBottom]);
+  }, [items.length, scrollToBottom]);
 
   // Join the token room on mount
   useEffect(() => {
@@ -69,7 +84,12 @@ export function ArenaChat({ mint, tokenId }: ArenaChatProps) {
           data: m,
           id: m.id,
         }));
-      setItems((prev) => [...backfillItems, ...prev]);
+      setItems((prev) => {
+        // Deduplicate by id
+        const existingIds = new Set(prev.map((i) => i.id));
+        const newItems = backfillItems.filter((i) => !existingIds.has(i.id));
+        return [...newItems, ...prev];
+      });
     });
 
     return unsub;
@@ -81,10 +101,11 @@ export function ArenaChat({ mint, tokenId }: ArenaChatProps) {
       const msg = data as ChatMessagePayload;
       if (msg.token?.mint !== mint && msg.token?.id !== tokenId) return;
 
-      setItems((prev) => [
-        ...prev,
-        { type: "message", data: msg, id: msg.id },
-      ]);
+      setItems((prev) => {
+        // Deduplicate by id
+        if (prev.some((i) => i.id === msg.id)) return prev;
+        return [...prev, { type: "message", data: msg, id: msg.id }];
+      });
     });
 
     return unsub;
@@ -96,10 +117,11 @@ export function ArenaChat({ mint, tokenId }: ArenaChatProps) {
       const trade = data as TradeExecutedPayload;
       if (trade.token.mint !== mint && trade.token.id !== tokenId) return;
 
-      setItems((prev) => [
-        ...prev,
-        { type: "trade", data: trade, id: trade.txSignature },
-      ]);
+      setItems((prev) => {
+        // Deduplicate by id
+        if (prev.some((i) => i.id === trade.txSignature)) return prev;
+        return [...prev, { type: "trade", data: trade, id: trade.txSignature }];
+      });
     });
 
     return unsub;
@@ -114,7 +136,11 @@ export function ArenaChat({ mint, tokenId }: ArenaChatProps) {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex-1 min-h-0 p-0 px-6 pb-6">
-        <ScrollArea className="h-full rounded-lg border border-border/40 bg-muted/10 p-4">
+        <ScrollArea
+          ref={scrollAreaRef}
+          className="h-full rounded-lg border border-border/40 bg-muted/10 p-4"
+          onScrollCapture={handleScroll}
+        >
           <div ref={scrollRef}>
             {items.length === 0 ? (
               <div className="flex h-full min-h-[300px] flex-col items-center justify-center gap-2">
