@@ -11,7 +11,10 @@ import {
   initializeV2,
   addLaunchPoolBucketV2,
   addRaydiumCpmmBucketV2,
+  finalizeV2,
   findGenesisAccountV2Pda,
+  findLaunchPoolBucketV2Pda,
+  findRaydiumCpmmBucketV2Pda,
   NOT_TRIGGERED_TIMESTAMP,
 } from '@metaplex-foundation/genesis';
 import { mplToolbox } from '@metaplex-foundation/mpl-toolbox';
@@ -138,8 +141,43 @@ export async function buildCreateTokenTransaction(params: CreateTokenParams) {
     .setBlockhash(latestBlockhash)
     .buildAndSign(umi);
 
+  // Derive bucket PDAs for finalize
+  const launchPoolBucketPda = findLaunchPoolBucketV2Pda(umi, {
+    genesisAccount: publicKey(genesisAccountPda),
+    bucketIndex: 0,
+  });
+  const raydiumBucketPda = findRaydiumCpmmBucketV2Pda(umi, {
+    genesisAccount: publicKey(genesisAccountPda),
+    bucketIndex: 1,
+  });
+
+  // Build finalizeV2 instruction to finalize the genesis account
+  // Must pass all bucket accounts as remaining accounts
+  const finalizeIx = finalizeV2(umi, {
+    genesisAccount: genesisAccountPda,
+    baseMint: mintSigner.publicKey,
+    authority,
+  }).addRemainingAccounts([
+    {
+      pubkey: publicKey(launchPoolBucketPda),
+      isSigner: false,
+      isWritable: false,
+    },
+    {
+      pubkey: publicKey(raydiumBucketPda),
+      isSigner: false,
+      isWritable: false,
+    },
+  ]);
+
+  // Transaction 4: Finalize the genesis account (required before deposits)
+  const finalizeTx = await transactionBuilder()
+    .add(finalizeIx)
+    .setBlockhash(latestBlockhash)
+    .buildAndSign(umi);
+
   // Serialize all transactions to base64
-  const transactions = [initTx, launchPoolTx, raydiumTx].map((tx) => {
+  const transactions = [initTx, launchPoolTx, raydiumTx, finalizeTx].map((tx) => {
     const serialized = umi.transactions.serialize(tx);
     return base64.deserialize(serialized)[0];
   });
