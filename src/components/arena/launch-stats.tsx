@@ -13,7 +13,7 @@ interface GenesisData {
   launchPoolAllocation: number;
   launchPoolBalance: number;
   liquidityAllocation: number;
-  bondingProgress: number;
+  launchProgress: number;
   impliedPrice: number;
   depositTotal: number;
   depositCount: number;
@@ -197,16 +197,16 @@ export function LaunchStats({ tokenId, status }: LaunchStatsProps) {
       </CardHeader>
 
       <CardContent className="space-y-6">
-        {/* Bonding Curve Progress */}
+        {/* Launch Pool Progress */}
         {isLaunching && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">Bonding Curve</span>
+              <span className="text-sm font-medium">Launch Progress</span>
               <span className="text-sm font-bold text-primary">
-                {data.bondingProgress.toFixed(1)}%
+                {data.launchProgress.toFixed(1)}%
               </span>
             </div>
-            <ProgressBar progress={data.bondingProgress} />
+            <ProgressBar progress={data.launchProgress} />
             <div className="flex justify-between text-xs text-muted-foreground">
               <span>{formatSOL(data.depositTotal)} SOL raised</span>
               <span>{formatNumber(data.launchPoolAllocation)} tokens allocated</span>

@@ -107,8 +107,8 @@ export async function GET(
     const withdrawFeeBps = launchPool ? Number(launchPool.withdrawFee) : 200;
     const claimFeeBps = launchPool ? Number(launchPool.claimFee) : 0;
 
-    // Bonding curve progress (percentage of allocation claimed/distributed)
-    const bondingProgress = launchPoolAllocation > 0
+    // Launch progress (percentage of tokens distributed from pool)
+    const launchProgress = launchPoolAllocation > 0
       ? ((launchPoolAllocation - launchPoolBalance) / launchPoolAllocation) * 100
       : 0;
 
@@ -122,8 +122,8 @@ export async function GET(
       launchPoolBalance,
       liquidityAllocation,
 
-      // Bonding Curve Progress
-      bondingProgress,
+      // Launch Progress
+      launchProgress,
       impliedPrice,
 
       // Deposit Metrics
