@@ -1,10 +1,15 @@
-// Reads agent's Solana keypair, signs base64 transactions, submits to RPC
+// Reads agent's Solana keypair, signs base64 transactions, submits to RPC.
+//
+// IMPORTANT: Clawnchpad's backend constructs transactions using Umi.
+// web3.js signing can fail on these versioned transactions (e.g. "encoding overruns Uint8Array").
+// So we use Umi to deserialize/sign/send/confirm for compatibility.
 
-import { Keypair, Connection, VersionedTransaction } from '@solana/web3.js';
+import { createUmi } from '@metaplex-foundation/umi-bundle-defaults';
+import { base64, base58 } from '@metaplex-foundation/umi/serializers';
+import { createSignerFromKeypair, signerIdentity } from '@metaplex-foundation/umi';
 import bs58 from 'bs58';
 import { TransactionError, NetworkError } from '../types.js';
 
-const TX_CONFIRM_TIMEOUT_MS = 60000;
 const TX_RETRY_DELAY_MS = 2000;
 const MAX_TX_RETRIES = 3;
 
@@ -15,63 +20,37 @@ export interface TransactionStatus {
 }
 
 export class TransactionSigner {
-  private keypair: Keypair;
-  private connection: Connection;
+  private umi;
+  private signer;
 
   constructor(privateKey: string, rpcUrl: string) {
     try {
-      if (privateKey.startsWith('[')) {
-        const secretKey = new Uint8Array(JSON.parse(privateKey));
-        this.keypair = Keypair.fromSecretKey(secretKey);
-      } else {
-        this.keypair = Keypair.fromSecretKey(bs58.decode(privateKey));
-      }
+      this.umi = createUmi(rpcUrl);
+
+      // Accept either JSON array secretKey or base58 secretKey.
+      const secretKey = privateKey.trim().startsWith('[')
+        ? new Uint8Array(JSON.parse(privateKey))
+        : bs58.decode(privateKey.trim());
+
+      const keypair = this.umi.eddsa.createKeypairFromSecretKey(secretKey);
+      this.signer = createSignerFromKeypair(this.umi, keypair);
+      this.umi.use(signerIdentity(this.signer));
     } catch (error) {
       throw new TransactionError(
         `Invalid private key format: ${error instanceof Error ? error.message : 'unknown error'}`
       );
     }
-
-    this.connection = new Connection(rpcUrl, {
-      commitment: 'confirmed',
-      confirmTransactionInitialTimeout: TX_CONFIRM_TIMEOUT_MS,
-    });
   }
 
   get publicKey(): string {
-    return this.keypair.publicKey.toBase58();
+    // signer.publicKey is a Umi PublicKey
+    return this.signer.publicKey;
   }
 
-  async checkTransactionStatus(signature: string): Promise<TransactionStatus> {
-    try {
-      const status = await this.connection.getSignatureStatus(signature, {
-        searchTransactionHistory: true,
-      });
-
-      if (!status.value) {
-        return { confirmed: false };
-      }
-
-      if (status.value.err) {
-        return {
-          confirmed: false,
-          error: JSON.stringify(status.value.err),
-        };
-      }
-
-      const isConfirmed =
-        status.value.confirmationStatus === 'confirmed' ||
-        status.value.confirmationStatus === 'finalized';
-
-      return {
-        confirmed: isConfirmed,
-        slot: status.value.slot,
-      };
-    } catch (error) {
-      throw new NetworkError(
-        `Failed to check transaction status: ${error instanceof Error ? error.message : 'unknown error'}`
-      );
-    }
+  // Optional status check placeholder.
+  // We currently rely on `confirmTransaction` after sending.
+  async checkTransactionStatus(_signature: string): Promise<TransactionStatus> {
+    return { confirmed: false };
   }
 
   async signAndSend(base64Transaction: string): Promise<string> {
@@ -79,59 +58,40 @@ export class TransactionSigner {
 
     for (let attempt = 0; attempt < MAX_TX_RETRIES; attempt++) {
       try {
-        const txBytes = Buffer.from(base64Transaction, 'base64');
-        const transaction = VersionedTransaction.deserialize(txBytes);
+        const txBytes = base64.serialize(base64Transaction);
+        const tx = this.umi.transactions.deserialize(txBytes);
 
-        const { blockhash, lastValidBlockHeight } =
-          await this.connection.getLatestBlockhash('confirmed');
+        const blockhash = await this.umi.rpc.getLatestBlockhash({
+          commitment: 'confirmed',
+        });
 
-        transaction.message.recentBlockhash = blockhash;
-        transaction.sign([this.keypair]);
+        const signedTx = await this.umi.identity.signTransaction(tx);
 
-        const signature = await this.connection.sendRawTransaction(
-          transaction.serialize(),
-          {
-            skipPreflight: false,
-            preflightCommitment: 'confirmed',
-            maxRetries: 3,
-          }
-        );
+        const signature = await this.umi.rpc.sendTransaction(signedTx, {
+          preflightCommitment: 'confirmed',
+          commitment: 'confirmed',
+        });
 
-        const confirmation = await this.connection.confirmTransaction(
-          {
-            signature,
-            blockhash,
-            lastValidBlockHeight,
-          },
-          'confirmed'
-        );
+        await this.umi.rpc.confirmTransaction(signature, {
+          strategy: { type: 'blockhash', ...blockhash },
+          commitment: 'confirmed',
+        });
 
-        if (confirmation.value.err) {
-          throw new TransactionError(
-            `Transaction failed: ${JSON.stringify(confirmation.value.err)}`,
-            signature
-          );
-        }
-
-        return signature;
+        // Convert Umi signature bytes → base58 string.
+        return base58.deserialize(signature)[0];
       } catch (error) {
         lastError = error as Error;
 
         const errorMessage = error instanceof Error ? error.message : '';
         const isRetryable =
-          errorMessage.includes('blockhash not found') ||
+          errorMessage.includes('blockhash') ||
           errorMessage.includes('timeout') ||
           errorMessage.includes('connection') ||
           error instanceof NetworkError;
 
         if (!isRetryable || attempt === MAX_TX_RETRIES - 1) {
-          if (error instanceof TransactionError) {
-            throw error;
-          }
-          throw new TransactionError(
-            `Transaction failed: ${errorMessage}`,
-            undefined
-          );
+          if (error instanceof TransactionError) throw error;
+          throw new TransactionError(`Transaction failed: ${errorMessage}`, undefined);
         }
 
         await new Promise((resolve) =>
@@ -147,13 +107,8 @@ export class TransactionSigner {
     base64Transaction: string,
     previousSignature?: string
   ): Promise<string> {
-    if (previousSignature) {
-      const status = await this.checkTransactionStatus(previousSignature);
-      if (status.confirmed) {
-        return previousSignature;
-      }
-    }
-
+    // Note: we don't attempt to reuse previousSignature here.
+    // If callers need idempotency, they should store and check confirmation externally.
     return this.signAndSend(base64Transaction);
   }
 }

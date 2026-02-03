@@ -110,17 +110,28 @@ export class ClawnchpadClient {
     ticker: string,
     imageUrl?: string,
     description?: string
-  ): Promise<{ tokenId: string; mint: string; genesisAccount: string; transaction: string }> {
+  ): Promise<{
+    tokenId: string;
+    mint: string;
+    genesisAccount: string;
+    // New server behavior: multiple base64 transactions.
+    transactions?: string[];
+    // Legacy fallback: single transaction.
+    transaction?: string;
+  }> {
     return this.request('/api/tokens/create', {
       method: 'POST',
       body: JSON.stringify({ name, ticker, imageUrl, description }),
     });
   }
 
-  async confirmToken(tokenId: string, txSignature: string): Promise<{ confirmed: boolean; tokenId: string }> {
+  async confirmToken(
+    tokenId: string,
+    txSignatures: string[]
+  ): Promise<{ confirmed: boolean; tokenId: string }> {
     return this.request(`/api/tokens/${tokenId}/confirm`, {
       method: 'POST',
-      body: JSON.stringify({ txSignature }),
+      body: JSON.stringify({ txSignatures }),
     });
   }
 

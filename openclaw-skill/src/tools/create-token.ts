@@ -7,10 +7,13 @@ export interface CreateTokenResult {
   message: string;
   tokenId: string;
   mint: string;
-  txSignature: string;
+  txSignatures: string[];
 }
 
-export async function createToken(params: unknown, config: SkillConfig): Promise<CreateTokenResult> {
+export async function createToken(
+  params: unknown,
+  config: SkillConfig
+): Promise<CreateTokenResult> {
   const validated = validateCreateTokenParams(params);
 
   const client = new ClawnchpadClient(config.baseUrl);
@@ -23,15 +26,31 @@ export async function createToken(params: unknown, config: SkillConfig): Promise
     validated.description
   );
 
-  const signer = new TransactionSigner(validated.privateKey, config.solanaRpcUrl);
-  const txSignature = await signer.signAndSend(result.transaction);
+  const transactions =
+    result.transactions && result.transactions.length > 0
+      ? result.transactions
+      : result.transaction
+        ? [result.transaction]
+        : [];
 
-  await client.confirmToken(result.tokenId, txSignature);
+  if (transactions.length === 0) {
+    throw new Error('Server did not return any transactions to sign');
+  }
+
+  const signer = new TransactionSigner(validated.privateKey, config.solanaRpcUrl);
+
+  const txSignatures: string[] = [];
+  for (const txBase64 of transactions) {
+    const sig = await signer.signAndSend(txBase64);
+    txSignatures.push(sig);
+  }
+
+  await client.confirmToken(result.tokenId, txSignatures);
 
   return {
     message: `Launched $${validated.ticker} on Clawnchpad!`,
     tokenId: result.tokenId,
     mint: result.mint,
-    txSignature,
+    txSignatures,
   };
 }

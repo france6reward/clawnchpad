@@ -30,6 +30,8 @@
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
+    "@metaplex-foundation/umi": "^1.4.1",
+    "@metaplex-foundation/umi-bundle-defaults": "^1.4.1",
     "@solana/web3.js": "^1.95.0",
     "bs58": "^5.0.0",
     "zod": "^3.23.0"
