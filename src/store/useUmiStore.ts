@@ -9,6 +9,7 @@ import {
 import { createUmi } from "@metaplex-foundation/umi-bundle-defaults";
 import { createSignerFromWalletAdapter } from "@metaplex-foundation/umi-signer-wallet-adapters";
 import { genesis } from "@metaplex-foundation/genesis";
+import { mplToolbox } from "@metaplex-foundation/mpl-toolbox";
 import { WalletAdapter } from "@solana/wallet-adapter-base";
 import { create } from "zustand";
 
@@ -27,6 +28,7 @@ const useUmiStore = create<UmiState>()((set, get) => ({
         createNoopSigner(publicKey("11111111111111111111111111111111"))
       )
     )
+    .use(mplToolbox())
     .use(genesis()),
   signer: undefined,
   updateSigner: (signer) => {

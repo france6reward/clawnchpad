@@ -13,10 +13,11 @@ import {
   refundLaunchPoolV2,
   findLaunchPoolBucketV2Pda,
 } from '@metaplex-foundation/genesis';
+import { mplToolbox } from '@metaplex-foundation/mpl-toolbox';
 
 function createGenesisUmi() {
   const rpcUrl = process.env.SOLANA_RPC_URL || 'https://api.devnet.solana.com';
-  return createUmi(rpcUrl).use(genesis());
+  return createUmi(rpcUrl).use(mplToolbox()).use(genesis());
 }
 
 function deriveBucket(umi: ReturnType<typeof createGenesisUmi>, genesisAccount: string) {
