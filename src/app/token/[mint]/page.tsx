@@ -4,6 +4,7 @@ import Header from "@/components/header";
 import { TokenHero } from "@/components/arena/token-hero";
 import { ArenaChat } from "@/components/arena/arena-chat";
 import { TradeWidget } from "@/components/arena/trade-widget";
+import { LaunchStats } from "@/components/arena/launch-stats";
 import type { Metadata } from "next";
 
 interface TokenPageProps {
@@ -85,11 +86,15 @@ export default async function TokenPage({ params }: TokenPageProps) {
     <main className="max-w-7xl mx-auto p-4">
       <TokenHero token={tokenHeroData} />
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
+        {/* Left column: Chat */}
         <div className="lg:col-span-2">
           <ArenaChat mint={token.mint} tokenId={token.id} />
         </div>
-        <div>
+
+        {/* Right column: Trade + Stats */}
+        <div className="space-y-6">
           <TradeWidget token={serializedToken} />
+          <LaunchStats tokenId={token.id} status={token.status} />
         </div>
       </div>
     </main>
