@@ -1,6 +1,5 @@
 This is a downloadable reusable UI template that utilizes Nextjs and Tailwind for the front end framework while also being preinstalled with Metaplex Umi, Solana WalletAdapter, and Zustand global store for ease of use.
 
-
 ![WebUI Preview](/metaplex-next-js-template.png)
 
 ## Features
@@ -35,7 +34,7 @@ In this example the RPC url is hardcoded into the `umiStore` umi state under `sr
 ```ts
 const useUmiStore = create<UmiState>()((set) => ({
   // add your own RPC here
-  umi: createUmi('http://api.devnet.solana.com').use(
+  umi: createUmi('https://api.devnet.solana.com').use(
     signerIdentity(
       createNoopSigner(publicKey('11111111111111111111111111111111'))
     )

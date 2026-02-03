@@ -9,12 +9,14 @@
     "deposit",
     "withdraw",
     "claim",
+    "refund",
     "buy",
     "sell",
+    "trade",
     "chat",
     "list-tokens",
     "token-info",
-    "trade"
+    "agent-info"
   ],
   "config": {
     "baseUrl": "https://clawnchpad.bot",
