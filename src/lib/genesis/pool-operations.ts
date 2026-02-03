@@ -16,7 +16,15 @@ import {
   findLaunchPoolBucketV2Pda,
   findRaydiumCpmmBucketV2Pda,
 } from '@metaplex-foundation/genesis';
-import { mplToolbox } from '@metaplex-foundation/mpl-toolbox';
+import {
+  mplToolbox,
+  findAssociatedTokenPda,
+  createAssociatedToken,
+  transferSol,
+  syncNative,
+} from '@metaplex-foundation/mpl-toolbox';
+
+const WSOL_MINT = 'So11111111111111111111111111111111111111112';
 
 function createGenesisUmi() {
   const rpcUrl = process.env.SOLANA_RPC_URL || 'https://api.devnet.solana.com';
@@ -42,7 +50,34 @@ export async function buildDepositTransaction(
 
   const bucket = deriveBucket(umi, genesisAccount);
 
-  const ix = depositLaunchPoolV2(umi, {
+  // Derive the depositor's wSOL ATA
+  const depositorWsolAta = findAssociatedTokenPda(umi, {
+    mint: publicKey(WSOL_MINT),
+    owner: publicKey(walletAddress),
+  });
+
+  // 1. Create wSOL ATA (idempotent - safe even if exists)
+  const createAtaIx = createAssociatedToken(umi, {
+    payer: wallet,
+    ata: depositorWsolAta,
+    owner: publicKey(walletAddress),
+    mint: publicKey(WSOL_MINT),
+  });
+
+  // 2. Transfer native SOL to wSOL ATA
+  const transferIx = transferSol(umi, {
+    source: wallet,
+    destination: depositorWsolAta,
+    amount: { basisPoints: amountLamports, identifier: 'SOL', decimals: 9 },
+  });
+
+  // 3. Sync native to convert SOL balance to wSOL balance
+  const syncIx = syncNative(umi, {
+    account: depositorWsolAta,
+  });
+
+  // 4. Deposit instruction
+  const depositIx = depositLaunchPoolV2(umi, {
     genesisAccount: publicKey(genesisAccount),
     bucket,
     baseMint: publicKey(mint),
@@ -51,7 +86,13 @@ export async function buildDepositTransaction(
     amountQuoteToken: amountLamports,
   });
 
-  const builder = transactionBuilder().add(ix);
+  // Build with all instructions
+  const builder = transactionBuilder()
+    .add(createAtaIx)
+    .add(transferIx)
+    .add(syncIx)
+    .add(depositIx);
+
   const latestBlockhash = await umi.rpc.getLatestBlockhash();
   const tx = builder.setBlockhash(latestBlockhash).build(umi);
 
