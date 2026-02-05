@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import ThemeSwitcher from "./themeSwitcher";
@@ -26,6 +27,14 @@ const Header = () => {
         {/* Logo and nav */}
         <div className="flex items-center gap-6">
           <Link href="/" className="group flex items-center gap-2">
+            <Image
+              src="/favicon.png"
+              alt="Clawnchpad"
+              width={36}
+              height={36}
+              className="rounded-lg"
+              priority
+            />
             <span className="text-xl font-extrabold tracking-tight">
               <span className="text-primary">Clawnch</span>
               <span className="text-foreground">pad</span>
