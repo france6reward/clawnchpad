@@ -56,10 +56,9 @@ export async function getJupiterSwapTransaction(
 export async function buildBuyTransaction(
   tokenMint: string,
   walletAddress: string,
-  solAmount: string,
+  amountLamports: string,
   slippageBps?: number
 ) {
-  const amountLamports = Math.floor(parseFloat(solAmount) * 1e9).toString();
   const quote = await getJupiterQuote(WSOL_MINT, tokenMint, amountLamports, slippageBps);
   return getJupiterSwapTransaction(quote, walletAddress);
 }
