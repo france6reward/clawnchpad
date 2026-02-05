@@ -26,6 +26,7 @@ import {
 } from '@metaplex-foundation/mpl-toolbox';
 
 const WSOL_MINT = 'So11111111111111111111111111111111111111112';
+const SPL_TOKEN_PROGRAM = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 
 function getRpcUrl(): string {
   const rpcUrl = process.env.SOLANA_RPC_URL;
@@ -87,6 +88,7 @@ export async function buildDepositTransaction(
       ata: depositorWsolAta,
       owner: publicKey(walletAddress),
       mint: publicKey(WSOL_MINT),
+      tokenProgram: publicKey(SPL_TOKEN_PROGRAM),
     });
     builder = builder.add(createAtaIx);
   }
