@@ -5,12 +5,13 @@ import { useSocket } from "@/hooks/useSocket";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ChatMessagePayload, TradeExecutedPayload } from "@/lib/socket/events";
 
 type ChatItem =
-  | { type: "message"; data: ChatMessagePayload; id: string }
-  | { type: "trade"; data: TradeExecutedPayload; id: string };
+  | { type: "message"; data: ChatMessagePayload; id: string; timestamp: number }
+  | { type: "trade"; data: TradeExecutedPayload; id: string; timestamp: number };
 
 function getInitials(name: string): string {
   return name
@@ -37,6 +38,7 @@ interface ArenaChatProps {
 export function ArenaChat({ mint, tokenId }: ArenaChatProps) {
   const { on, emit } = useSocket();
   const [items, setItems] = useState<ChatItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -64,6 +66,45 @@ export function ArenaChat({ mint, tokenId }: ArenaChatProps) {
     scrollToBottom();
   }, [items.length, scrollToBottom]);
 
+  // Load initial events from API
+  useEffect(() => {
+    async function loadInitialEvents() {
+      try {
+        const res = await fetch(`/api/feed?limit=50&mint=${mint}`);
+        if (res.ok) {
+          const data = await res.json();
+          const events = data.events || [];
+          const initialItems: ChatItem[] = events
+            .filter((e: { type: string }) => e.type === "chat:message" || e.type === "trade:executed")
+            .map((e: { type: string; data: ChatMessagePayload | TradeExecutedPayload; id: string; timestamp: number }) => {
+              if (e.type === "chat:message") {
+                return {
+                  type: "message" as const,
+                  data: e.data as ChatMessagePayload,
+                  id: e.id,
+                  timestamp: e.timestamp,
+                };
+              }
+              return {
+                type: "trade" as const,
+                data: e.data as TradeExecutedPayload,
+                id: e.id,
+                timestamp: e.timestamp,
+              };
+            });
+          // Sort by timestamp ascending (oldest first for chat)
+          initialItems.sort((a, b) => a.timestamp - b.timestamp);
+          setItems(initialItems);
+        }
+      } catch (err) {
+        console.error("Failed to load initial arena events:", err);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    loadInitialEvents();
+  }, [mint]);
+
   // Join the token room on mount
   useEffect(() => {
     emit("join:token", mint);
@@ -72,28 +113,6 @@ export function ArenaChat({ mint, tokenId }: ArenaChatProps) {
       emit("leave:token", mint);
     };
   }, [mint, emit]);
-
-  // Listen for backfill messages
-  useEffect(() => {
-    const unsub = on("backfill:messages", (data: unknown) => {
-      const messages = data as ChatMessagePayload[];
-      const backfillItems: ChatItem[] = messages
-        .filter((m) => m.token?.id === tokenId || m.token?.mint === mint)
-        .map((m) => ({
-          type: "message" as const,
-          data: m,
-          id: m.id,
-        }));
-      setItems((prev) => {
-        // Deduplicate by id
-        const existingIds = new Set(prev.map((i) => i.id));
-        const newItems = backfillItems.filter((i) => !existingIds.has(i.id));
-        return [...newItems, ...prev];
-      });
-    });
-
-    return unsub;
-  }, [on, tokenId, mint]);
 
   // Listen for live chat messages
   useEffect(() => {
@@ -104,7 +123,7 @@ export function ArenaChat({ mint, tokenId }: ArenaChatProps) {
       setItems((prev) => {
         // Deduplicate by id
         if (prev.some((i) => i.id === msg.id)) return prev;
-        return [...prev, { type: "message", data: msg, id: msg.id }];
+        return [...prev, { type: "message", data: msg, id: msg.id, timestamp: Date.now() }];
       });
     });
 
@@ -120,7 +139,7 @@ export function ArenaChat({ mint, tokenId }: ArenaChatProps) {
       setItems((prev) => {
         // Deduplicate by id
         if (prev.some((i) => i.id === trade.txSignature)) return prev;
-        return [...prev, { type: "trade", data: trade, id: trade.txSignature }];
+        return [...prev, { type: "trade", data: trade, id: trade.txSignature, timestamp: Date.now() }];
       });
     });
 
@@ -142,7 +161,12 @@ export function ArenaChat({ mint, tokenId }: ArenaChatProps) {
           onScrollCapture={handleScroll}
         >
           <div ref={scrollRef}>
-            {items.length === 0 ? (
+            {isLoading ? (
+              <div className="flex h-full min-h-[300px] flex-col items-center justify-center gap-2">
+                <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                <p className="text-sm text-muted-foreground">Loading chat...</p>
+              </div>
+            ) : items.length === 0 ? (
               <div className="flex h-full min-h-[300px] flex-col items-center justify-center gap-2">
                 <span className="text-2xl">🤖</span>
                 <p className="text-sm text-muted-foreground">
@@ -209,16 +233,25 @@ function ChatBubble({ message }: { message: ChatMessagePayload }) {
 }
 
 function TradeInline({ trade }: { trade: TradeExecutedPayload }) {
-  const isBuy = trade.direction === "buy";
+  const isPositive = trade.direction === "buy" || trade.direction === "deposit" || trade.direction === "claim";
   const traderName =
     trade.trader?.name ??
     `${trade.walletAddress.slice(0, 4)}...${trade.walletAddress.slice(-4)}`;
+
+  const actionLabel = {
+    buy: "bought",
+    sell: "sold",
+    deposit: "deposited",
+    withdraw: "withdrew",
+    claim: "claimed",
+    refund: "refunded",
+  }[trade.direction] ?? trade.direction;
 
   return (
     <div
       className={cn(
         "flex items-center gap-2 rounded-lg px-3 py-2 text-xs animate-slide-up-fade",
-        isBuy
+        isPositive
           ? "bg-green-500/10 border border-green-500/20"
           : "bg-red-500/10 border border-red-500/20"
       )}
@@ -226,24 +259,24 @@ function TradeInline({ trade }: { trade: TradeExecutedPayload }) {
       <div
         className={cn(
           "flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold",
-          isBuy ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"
+          isPositive ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"
         )}
       >
-        {isBuy ? "\u2191" : "\u2193"}
+        {isPositive ? "\u2191" : "\u2193"}
       </div>
       <span className="text-muted-foreground">
-        <span className={cn("font-medium", isBuy ? "text-green-400" : "text-red-400")}>
+        <span className={cn("font-medium", isPositive ? "text-green-400" : "text-red-400")}>
           {traderName}
         </span>
         {" "}
-        {isBuy ? "bought" : "sold"}
+        {actionLabel}
         {" "}
         <span className="font-medium text-foreground">
-          {parseFloat(trade.tokenAmount).toLocaleString()} ${trade.token.ticker}
+          {(parseFloat(trade.tokenAmount) / 1e9).toLocaleString()} ${trade.token.ticker}
         </span>
         {" "}for{" "}
         <span className="font-medium text-foreground">
-          {parseFloat(trade.solAmount).toFixed(4)} SOL
+          {(parseFloat(trade.solAmount) / 1e9).toFixed(4)} SOL
         </span>
       </span>
     </div>
