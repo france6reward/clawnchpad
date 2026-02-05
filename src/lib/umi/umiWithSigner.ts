@@ -5,7 +5,7 @@ const umiWithSigner = (signer: Signer) => {
 
   // Fetches the Umi instance from the store and uses the signer arg to set the signer identity.
   
-  const umi = useUmiStore.getState().umi;
+  const umi = useUmiStore.getState().getUmi();
   if (!signer) throw new Error("No Signer selected");
   return umi.use(signerIdentity(signer));
 };

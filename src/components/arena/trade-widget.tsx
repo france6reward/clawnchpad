@@ -238,7 +238,7 @@ function DepositForm({ token }: TradeWidgetProps) {
       // 2. Deserialize and sign with wallet adapter
       setStep("signing");
 
-      const umi = useUmiStore.getState().umi;
+      const umi = useUmiStore.getState().getUmi();
       const currentSigner = useUmiStore.getState().signer;
       if (!currentSigner) throw new Error("Wallet signer not available");
 
@@ -372,7 +372,7 @@ function WithdrawForm({ token }: TradeWidgetProps) {
       // 2. Deserialize and sign with wallet adapter
       setStep("signing");
 
-      const umi = useUmiStore.getState().umi;
+      const umi = useUmiStore.getState().getUmi();
       const currentSigner = useUmiStore.getState().signer;
       if (!currentSigner) throw new Error("Wallet signer not available");
 

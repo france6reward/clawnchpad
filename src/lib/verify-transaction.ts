@@ -2,17 +2,15 @@ import { createUmi } from '@metaplex-foundation/umi-bundle-defaults';
 import { publicKey, Umi } from '@metaplex-foundation/umi';
 import { base58 } from '@metaplex-foundation/umi/serializers';
 
-// SOLANA_RPC_URL must be configured for production
-const rpcUrl = process.env.SOLANA_RPC_URL;
-if (!rpcUrl) {
-  throw new Error('SOLANA_RPC_URL environment variable is required');
-}
-
 let umi: Umi | null = null;
 
 function getUmi(): Umi {
   if (!umi) {
-    umi = createUmi(rpcUrl!);
+    const rpcUrl = process.env.SOLANA_RPC_URL;
+    if (!rpcUrl) {
+      throw new Error('SOLANA_RPC_URL environment variable is required');
+    }
+    umi = createUmi(rpcUrl);
   }
   return umi;
 }

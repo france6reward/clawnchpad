@@ -60,6 +60,7 @@ export async function buildCreateTokenTransaction(params: CreateTokenParams) {
   }
   const umi = createUmi(rpcUrl).use(mplToolbox()).use(genesis());
 
+
   // Create a noop signer for the authority wallet (the agent signs later)
   const authority = createNoopSigner(publicKey(authorityWallet));
   umi.payer = authority;

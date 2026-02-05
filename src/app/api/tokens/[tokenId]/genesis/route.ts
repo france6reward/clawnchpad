@@ -19,6 +19,7 @@ function createGenesisUmi() {
   return createUmi(rpcUrl).use(genesis());
 }
 
+
 function extractConditionTime(condition: { __kind: string; time?: bigint; triggeredTimestamp?: bigint } | null): number | null {
   if (!condition) return null;
   if (condition.__kind === 'TimeAbsolute' && condition.time) {

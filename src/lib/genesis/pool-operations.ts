@@ -27,12 +27,16 @@ import {
 
 const WSOL_MINT = 'So11111111111111111111111111111111111111112';
 
-function createGenesisUmi() {
+function getRpcUrl(): string {
   const rpcUrl = process.env.SOLANA_RPC_URL;
   if (!rpcUrl) {
     throw new Error('SOLANA_RPC_URL environment variable is required');
   }
-  return createUmi(rpcUrl).use(mplToolbox()).use(genesis());
+  return rpcUrl;
+}
+
+function createGenesisUmi() {
+  return createUmi(getRpcUrl()).use(mplToolbox()).use(genesis());
 }
 
 function deriveBucket(umi: ReturnType<typeof createGenesisUmi>, genesisAccount: string) {

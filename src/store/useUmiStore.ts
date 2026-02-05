@@ -2,7 +2,6 @@ import {
   Signer,
   Umi,
   createNoopSigner,
-  createNullSigner,
   publicKey,
   signerIdentity,
 } from "@metaplex-foundation/umi";
@@ -13,28 +12,43 @@ import { mplToolbox } from "@metaplex-foundation/mpl-toolbox";
 import { WalletAdapter } from "@solana/wallet-adapter-base";
 import { create } from "zustand";
 
-// NEXT_PUBLIC_SOLANA_RPC_URL must be configured for production
-const rpcUrl = process.env.NEXT_PUBLIC_SOLANA_RPC_URL;
-if (!rpcUrl) {
-  throw new Error('NEXT_PUBLIC_SOLANA_RPC_URL environment variable is required');
+function getRpcUrl(): string {
+  const rpcUrl = process.env.NEXT_PUBLIC_SOLANA_RPC_URL;
+  if (!rpcUrl) {
+    throw new Error('NEXT_PUBLIC_SOLANA_RPC_URL environment variable is required');
+  }
+  return rpcUrl;
 }
 
-interface UmiState {
-  umi: Umi;
-  signer: Signer | undefined;
-  updateSigner: (signer: WalletAdapter) => void;
-}
-
-const useUmiStore = create<UmiState>()((set, get) => ({
-  umi: createUmi(rpcUrl)
+function createDefaultUmi(): Umi {
+  return createUmi(getRpcUrl())
     .use(
       signerIdentity(
         createNoopSigner(publicKey("11111111111111111111111111111111"))
       )
     )
     .use(mplToolbox())
-    .use(genesis()),
+    .use(genesis());
+}
+
+interface UmiState {
+  umi: Umi | null;
+  signer: Signer | undefined;
+  getUmi: () => Umi;
+  updateSigner: (signer: WalletAdapter) => void;
+}
+
+const useUmiStore = create<UmiState>()((set, get) => ({
+  umi: null,
   signer: undefined,
+  getUmi: () => {
+    let umi = get().umi;
+    if (!umi) {
+      umi = createDefaultUmi();
+      set({ umi });
+    }
+    return umi;
+  },
   updateSigner: (signer) => {
     const currentSigner = get().signer;
     const newSigner = createSignerFromWalletAdapter(signer);

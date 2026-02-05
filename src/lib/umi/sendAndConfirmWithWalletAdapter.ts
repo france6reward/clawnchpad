@@ -12,7 +12,7 @@ const sendAndConfirmWalletAdapter = async (
 ) => {
 
   // load umi and the current signer from state
-  const umi = useUmiStore.getState().umi;
+  const umi = useUmiStore.getState().getUmi();
   const currentSigner = useUmiStore.getState().signer;
   umi.use(signerIdentity(currentSigner!));
 
