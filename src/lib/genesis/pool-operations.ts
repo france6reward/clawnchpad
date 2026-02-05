@@ -65,13 +65,16 @@ export async function buildDepositTransaction(
     owner: publicKey(walletAddress),
   });
 
-  // Check existing wSOL balance
+  // Check if wSOL ATA exists and get balance
+  let ataExists = false;
   let existingWsolBalance = BigInt(0);
   try {
     const tokenAccount = await fetchToken(umi, depositorWsolAta);
+    ataExists = true;
     existingWsolBalance = tokenAccount.amount;
   } catch {
-    // ATA doesn't exist yet, balance is 0
+    // ATA doesn't exist yet
+    ataExists = false;
   }
 
   // Calculate how much additional SOL needs to be wrapped
@@ -81,8 +84,8 @@ export async function buildDepositTransaction(
 
   let builder = transactionBuilder();
 
-  // 1. Create wSOL ATA if needed (idempotent - safe even if exists)
-  if (existingWsolBalance === BigInt(0)) {
+  // 1. Create wSOL ATA only if it doesn't exist
+  if (!ataExists) {
     const createAtaIx = createAssociatedToken(umi, {
       payer: wallet,
       ata: depositorWsolAta,
