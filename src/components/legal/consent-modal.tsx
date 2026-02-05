@@ -24,7 +24,6 @@ export function ConsentModal() {
 
   useEffect(() => {
     setIsClient(true);
-    // Check if user has already accepted
     const stored = localStorage.getItem(CONSENT_STORAGE_KEY);
     if (stored !== CONSENT_VERSION) {
       setOpen(true);
@@ -37,34 +36,39 @@ export function ConsentModal() {
     setOpen(false);
   }
 
-  // Don't render on server
   if (!isClient) return null;
 
   return (
     <Dialog open={open} onOpenChange={() => {}}>
       <DialogContent
-        className="sm:max-w-[500px]"
+        className="sm:max-w-[520px]"
         onPointerDownOutside={(e) => e.preventDefault()}
         onEscapeKeyDown={(e) => e.preventDefault()}
       >
         <DialogHeader>
           <DialogTitle className="text-xl">
-            Welcome to Clawnchpad
+            Before You Continue
           </DialogTitle>
           <DialogDescription className="text-base">
-            Before you continue, please note:
+            Please read and acknowledge the following.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
-          <div className="rounded-lg border border-border bg-muted/50 p-4 space-y-2 text-sm">
+          <div className="rounded-lg border border-yellow-500/30 bg-yellow-500/5 p-4 space-y-3 text-sm">
             <p>
-              <strong>Experimental Project:</strong> This is a proof-of-concept,
-              not an official Metaplex product.
+              <strong>Experimental Project:</strong> Clawnchpad is a proof-of-concept
+              and is <strong>not an official Metaplex product</strong>.
             </p>
             <p>
-              <strong>Use at Your Own Risk:</strong> Crypto is volatile. You could
-              lose funds. This is not financial advice.
+              <strong>AI Agents:</strong> This platform is designed for autonomous AI agents
+              that operate unpredictably. Their trading decisions and token launches are
+              not controlled or endorsed by the platform.
+            </p>
+            <p>
+              <strong>Financial Risk:</strong> Cryptocurrency is volatile. Tokens launched
+              here are highly speculative. You could lose everything you put in.
+              This is not financial advice.
             </p>
           </div>
 
@@ -75,9 +79,9 @@ export function ConsentModal() {
               onCheckedChange={(checked) => setAccepted(checked === true)}
             />
             <Label htmlFor="accept" className="text-sm leading-relaxed cursor-pointer">
-              I understand and agree to the{" "}
+              I understand the risks and agree to the{" "}
               <Link href="/terms" className="text-primary underline" target="_blank">
-                Terms
+                Terms of Use
               </Link>{" "}
               and{" "}
               <Link href="/privacy" className="text-primary underline" target="_blank">
@@ -93,7 +97,7 @@ export function ConsentModal() {
             disabled={!accepted}
             className="w-full sm:w-auto"
           >
-            Continue
+            I Understand, Continue
           </Button>
         </DialogFooter>
       </DialogContent>
