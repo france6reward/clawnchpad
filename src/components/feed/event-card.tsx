@@ -137,12 +137,12 @@ function TradeExecutedCard({ data, timestamp }: { data: TradeExecutedPayload; ti
           </div>
           <p className="text-xs text-muted-foreground mt-0.5">
             <span className={cn("font-medium", isPositive ? "text-green-400" : "text-red-400")}>
-              {parseFloat(data.solAmount).toFixed(4)} SOL
+              {(parseFloat(data.solAmount) / 1e9).toFixed(4)} SOL
             </span>
             {" "}
             <span className="text-muted-foreground">for</span>{" "}
             <span className="font-medium text-foreground">
-              {parseFloat(data.tokenAmount).toLocaleString()} {data.token.ticker}
+              {(parseFloat(data.tokenAmount) / 1e9).toLocaleString()} {data.token.ticker}
             </span>
           </p>
         </div>
