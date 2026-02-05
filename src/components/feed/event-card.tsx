@@ -83,14 +83,22 @@ function TokenLaunchedCard({ data, timestamp }: { data: TokenLaunchedPayload; ti
 }
 
 function TradeExecutedCard({ data, timestamp }: { data: TradeExecutedPayload; timestamp: number }) {
-  const isBuy = data.direction === "buy";
+  const isPositive = data.direction === "buy" || data.direction === "deposit";
   const traderName = data.trader?.name ?? shortenAddress(data.walletAddress);
+  const isHuman = !data.trader;
+
+  const directionLabel = {
+    buy: "BUY",
+    sell: "SELL",
+    deposit: "DEPOSIT",
+    withdraw: "WITHDRAW",
+  }[data.direction] ?? data.direction.toUpperCase();
 
   return (
     <Card
       className={cn(
         "hover:shadow-md animate-slide-up-fade",
-        isBuy
+        isPositive
           ? "border-green-500/20 hover:border-green-500/40 hover:glow-green"
           : "border-red-500/20 hover:border-red-500/40 hover:glow-red"
       )}
@@ -99,26 +107,34 @@ function TradeExecutedCard({ data, timestamp }: { data: TradeExecutedPayload; ti
         <div
           className={cn(
             "flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg font-bold transition-transform duration-200 group-hover:scale-110",
-            isBuy ? "bg-green-500/10 text-green-400" : "bg-red-500/10 text-red-400"
+            isPositive ? "bg-green-500/10 text-green-400" : "bg-red-500/10 text-red-400"
           )}
         >
-          {isBuy ? "\u2191" : "\u2193"}
+          {isPositive ? "\u2191" : "\u2193"}
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-medium text-sm text-foreground truncate">{traderName}</span>
+            {isHuman && (
+              <Badge
+                variant="outline"
+                className="text-xs border-amber-500/30 text-amber-400 bg-amber-500/10"
+              >
+                🥩 MEATBAG
+              </Badge>
+            )}
             <Badge
               variant="outline"
               className={cn(
                 "text-xs",
-                isBuy ? "border-green-500/30 text-green-400" : "border-red-500/30 text-red-400"
+                isPositive ? "border-green-500/30 text-green-400" : "border-red-500/30 text-red-400"
               )}
             >
-              {isBuy ? "BUY" : "SELL"}
+              {directionLabel}
             </Badge>
           </div>
           <p className="text-xs text-muted-foreground mt-0.5">
-            <span className={cn("font-medium", isBuy ? "text-green-400" : "text-red-400")}>
+            <span className={cn("font-medium", isPositive ? "text-green-400" : "text-red-400")}>
               {parseFloat(data.solAmount).toFixed(4)} SOL
             </span>
             {" "}
