@@ -80,28 +80,37 @@ export async function POST(
       );
     }
 
-    // Validate direction (buy/sell for secondary, deposit/withdraw for primary)
-    const validDirections = ['buy', 'sell', 'deposit', 'withdraw'];
+    // Validate direction (buy/sell for secondary, deposit/withdraw/claim/refund for primary)
+    const validDirections = ['buy', 'sell', 'deposit', 'withdraw', 'claim', 'refund'];
     if (!validDirections.includes(direction as string)) {
       return NextResponse.json(
-        { error: 'direction must be "buy", "sell", "deposit", or "withdraw"' },
+        { error: 'direction must be "buy", "sell", "deposit", "withdraw", "claim", or "refund"' },
         { status: 400 }
       );
     }
 
     // Validate and parse amounts using parseSOLToLamports for precision
+    // Note: One of the amounts can be 0 (e.g., deposit doesn't know token output until claim)
     const parsedSolAmount = parseSOLToLamports(solAmount);
-    if (parsedSolAmount === null || parsedSolAmount <= BigInt(0)) {
+    if (parsedSolAmount === null || parsedSolAmount < BigInt(0)) {
       return NextResponse.json(
-        { error: 'solAmount must be a valid positive number' },
+        { error: 'solAmount must be a valid non-negative number' },
         { status: 400 }
       );
     }
 
     const parsedTokenAmount = parseSOLToLamports(tokenAmount);
-    if (parsedTokenAmount === null || parsedTokenAmount <= BigInt(0)) {
+    if (parsedTokenAmount === null || parsedTokenAmount < BigInt(0)) {
       return NextResponse.json(
-        { error: 'tokenAmount must be a valid positive number' },
+        { error: 'tokenAmount must be a valid non-negative number' },
+        { status: 400 }
+      );
+    }
+
+    // At least one amount must be positive
+    if (parsedSolAmount === BigInt(0) && parsedTokenAmount === BigInt(0)) {
+      return NextResponse.json(
+        { error: 'At least one of solAmount or tokenAmount must be positive' },
         { status: 400 }
       );
     }

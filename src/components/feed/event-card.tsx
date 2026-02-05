@@ -83,7 +83,7 @@ function TokenLaunchedCard({ data, timestamp }: { data: TokenLaunchedPayload; ti
 }
 
 function TradeExecutedCard({ data, timestamp }: { data: TradeExecutedPayload; timestamp: number }) {
-  const isPositive = data.direction === "buy" || data.direction === "deposit";
+  const isPositive = data.direction === "buy" || data.direction === "deposit" || data.direction === "claim";
   const traderName = data.trader?.name ?? shortenAddress(data.walletAddress);
   const isHuman = !data.trader;
 
@@ -92,6 +92,8 @@ function TradeExecutedCard({ data, timestamp }: { data: TradeExecutedPayload; ti
     sell: "SELL",
     deposit: "DEPOSIT",
     withdraw: "WITHDRAW",
+    claim: "CLAIM",
+    refund: "REFUND",
   }[data.direction] ?? data.direction.toUpperCase();
 
   return (
