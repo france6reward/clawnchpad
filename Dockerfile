@@ -34,6 +34,14 @@ RUN pnpm install --frozen-lockfile
 # ---------------------------------------------------------------------------
 FROM node:20-alpine AS builder
 
+# Build arguments for NEXT_PUBLIC_* env vars (must be set at build time for Next.js)
+ARG NEXT_PUBLIC_SOLANA_RPC_URL
+ARG NEXT_PUBLIC_SOCKET_URL
+
+# Convert ARGs to ENVs so Next.js can embed them during build
+ENV NEXT_PUBLIC_SOLANA_RPC_URL=$NEXT_PUBLIC_SOLANA_RPC_URL
+ENV NEXT_PUBLIC_SOCKET_URL=$NEXT_PUBLIC_SOCKET_URL
+
 RUN apk add --no-cache libc6-compat
 
 WORKDIR /app
