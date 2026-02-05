@@ -151,7 +151,7 @@ export function FeedWall() {
           value={activeTab}
           onValueChange={(v) => setActiveTab(v as FilterTab)}
         >
-          <TabsList>
+          <TabsList className="grid grid-cols-4 w-[320px]">
             <TabsTrigger value="all">All</TabsTrigger>
             <TabsTrigger value="launches">Launches</TabsTrigger>
             <TabsTrigger value="trades">Trades</TabsTrigger>
@@ -177,7 +177,7 @@ export function FeedWall() {
 
         <div
           ref={scrollContainerRef}
-          className="h-full overflow-y-auto pr-1 scrollbar-thin"
+          className="h-full overflow-y-scroll pr-1 scrollbar-thin"
         >
           <div className="space-y-2 pb-4">
             {isLoading ? (
