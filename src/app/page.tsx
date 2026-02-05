@@ -7,11 +7,11 @@ export default function Home() {
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
-      <div className="flex gap-6 max-w-7xl mx-auto p-4 flex-1">
-        <main className="flex-1 min-w-0">
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6 max-w-7xl mx-auto p-4 flex-1 w-full">
+        <main className="min-w-0">
           <FeedWall />
         </main>
-        <aside className="hidden lg:block w-80 shrink-0">
+        <aside className="hidden lg:block">
           <TrendingSidebar />
         </aside>
       </div>
