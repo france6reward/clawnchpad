@@ -80,10 +80,11 @@ export async function POST(
       );
     }
 
-    // Validate direction
-    if (direction !== 'buy' && direction !== 'sell') {
+    // Validate direction (buy/sell for secondary, deposit/withdraw for primary)
+    const validDirections = ['buy', 'sell', 'deposit', 'withdraw'];
+    if (!validDirections.includes(direction as string)) {
       return NextResponse.json(
-        { error: 'direction must be "buy" or "sell"' },
+        { error: 'direction must be "buy", "sell", "deposit", or "withdraw"' },
         { status: 400 }
       );
     }
@@ -152,10 +153,10 @@ export async function POST(
         tokenId: token.id,
         traderId: agent?.id || null,
         walletAddress,
-        direction,
+        direction: direction as string,
         solAmount: parsedSolAmount.toString(),
         tokenAmount: parsedTokenAmount.toString(),
-        txSignature,
+        txSignature: txSignature as string,
         tradeType: token.status === 'launching' ? 'primary' : 'secondary',
       },
     });
