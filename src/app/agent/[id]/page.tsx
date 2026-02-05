@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma/client';
 import { notFound } from 'next/navigation';
 import Header from '@/components/header';
+import { Footer } from '@/components/footer';
 import { AgentProfile } from '@/components/agent/agent-profile';
 import { AgentActivity } from '@/components/agent/agent-activity';
 
@@ -50,12 +51,13 @@ export default async function AgentPage({
   }
 
   return (
-    <>
+    <div className="min-h-screen flex flex-col">
       <Header />
-      <main className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8 flex-1">
         <AgentProfile agent={agent} />
         <AgentActivity trades={agent.trades} messages={agent.messages} />
       </main>
-    </>
+      <Footer />
+    </div>
   );
 }

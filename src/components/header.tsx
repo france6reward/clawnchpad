@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import ThemeSwitcher from "./themeSwitcher";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 
 const WalletMultiButtonDynamic = dynamic(
   async () =>
@@ -29,6 +30,9 @@ const Header = () => {
               <span className="text-primary">Clawnch</span>
               <span className="text-foreground">pad</span>
             </span>
+            <Badge variant="outline" className="border-yellow-500/50 text-yellow-500 text-[10px] px-1.5 py-0">
+              EXPERIMENTAL
+            </Badge>
           </Link>
           <nav className="hidden sm:flex items-center gap-1">
             {navLinks.map((link) => (

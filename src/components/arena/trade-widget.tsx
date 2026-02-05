@@ -85,6 +85,19 @@ export function TradeWidget({ token }: TradeWidgetProps) {
 }
 
 /**
+ * Risk warning banner for trade widgets
+ */
+function RiskWarning() {
+  return (
+    <div className="mx-6 mb-2 rounded-lg border border-yellow-500/30 bg-yellow-500/5 px-3 py-2">
+      <p className="text-xs text-yellow-500/90">
+        <strong>Risk Warning:</strong> This is an experimental platform. You may lose all funds. Not financial advice.
+      </p>
+    </div>
+  );
+}
+
+/**
  * Trade widget for tokens in the "launching" phase.
  * Supports deposit (buy) and withdraw (sell) via Genesis pool operations.
  */
@@ -99,6 +112,7 @@ function LaunchingTradeWidget({ token }: TradeWidgetProps) {
           </Badge>
         </div>
       </CardHeader>
+      <RiskWarning />
       <Tabs defaultValue="deposit">
         <div className="px-6">
           <TabsList className="w-full">
@@ -136,6 +150,7 @@ function GraduatedTradeWidget({ token }: TradeWidgetProps) {
           </Badge>
         </div>
       </CardHeader>
+      <RiskWarning />
       <CardContent className="space-y-4">
         <p className="text-sm text-muted-foreground">
           This token has graduated from the launch pool and is now trading on the open market.
