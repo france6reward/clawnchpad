@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma/client';
 import { buildDepositTransaction } from '@/lib/genesis/pool-operations';
+import { rateLimitByIP, getClientIP, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit';
+import { isValidSolanaAddress, parseSOLToLamports } from '@/lib/validation';
 
 /**
  * POST /api/tokens/[tokenId]/pool/human-deposit
@@ -15,19 +17,42 @@ export async function POST(
 ) {
   try {
     const { tokenId } = await params;
-    const { solAmount, walletAddress } = await req.json();
 
-    if (!solAmount || !walletAddress) {
+    // Rate limit by IP address
+    const clientIP = getClientIP(req.headers);
+    const rateLimit = rateLimitByIP(clientIP, RATE_LIMITS.trade);
+    if (!rateLimit.allowed) {
+      return rateLimitResponse(rateLimit.retryAfter!);
+    }
+
+    // Parse JSON body with error handling
+    const body = await req.json().catch(() => null);
+    if (!body) {
+      return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+    }
+
+    const { solAmount, walletAddress } = body;
+
+    if (solAmount === undefined || solAmount === null || !walletAddress) {
       return NextResponse.json(
         { error: 'solAmount and walletAddress are required' },
         { status: 400 }
       );
     }
 
-    const parsedAmount = parseFloat(solAmount);
-    if (isNaN(parsedAmount) || parsedAmount <= 0) {
+    // Validate wallet address
+    if (!isValidSolanaAddress(walletAddress)) {
       return NextResponse.json(
-        { error: 'solAmount must be a positive number' },
+        { error: 'Invalid wallet address format' },
+        { status: 400 }
+      );
+    }
+
+    // Parse and validate SOL amount
+    const amountLamports = parseSOLToLamports(solAmount);
+    if (amountLamports === null || amountLamports <= BigInt(0)) {
+      return NextResponse.json(
+        { error: 'solAmount must be a valid positive number' },
         { status: 400 }
       );
     }
@@ -46,8 +71,6 @@ export async function POST(
         { status: 400 }
       );
     }
-
-    const amountLamports = BigInt(Math.floor(parsedAmount * 1e9));
 
     const result = await buildDepositTransaction(
       token.genesisAccount,

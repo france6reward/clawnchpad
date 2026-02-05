@@ -54,7 +54,10 @@ export async function buildCreateTokenTransaction(params: CreateTokenParams) {
     claimDelaySeconds = DEFAULT_CLAIM_DELAY,
   } = params;
 
-  const rpcUrl = process.env.SOLANA_RPC_URL || 'https://api.devnet.solana.com';
+  const rpcUrl = process.env.SOLANA_RPC_URL;
+  if (!rpcUrl) {
+    throw new Error('SOLANA_RPC_URL environment variable is required');
+  }
   const umi = createUmi(rpcUrl).use(mplToolbox()).use(genesis());
 
   // Create a noop signer for the authority wallet (the agent signs later)

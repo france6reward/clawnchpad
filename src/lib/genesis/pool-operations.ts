@@ -28,7 +28,10 @@ import {
 const WSOL_MINT = 'So11111111111111111111111111111111111111112';
 
 function createGenesisUmi() {
-  const rpcUrl = process.env.SOLANA_RPC_URL || 'https://api.devnet.solana.com';
+  const rpcUrl = process.env.SOLANA_RPC_URL;
+  if (!rpcUrl) {
+    throw new Error('SOLANA_RPC_URL environment variable is required');
+  }
   return createUmi(rpcUrl).use(mplToolbox()).use(genesis());
 }
 

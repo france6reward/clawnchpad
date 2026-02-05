@@ -12,7 +12,10 @@ import {
 } from '@metaplex-foundation/genesis';
 
 function createGenesisUmi() {
-  const rpcUrl = process.env.SOLANA_RPC_URL || 'https://api.devnet.solana.com';
+  const rpcUrl = process.env.SOLANA_RPC_URL;
+  if (!rpcUrl) {
+    throw new Error('SOLANA_RPC_URL environment variable is required');
+  }
   return createUmi(rpcUrl).use(genesis());
 }
 

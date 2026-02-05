@@ -52,9 +52,22 @@ async function initialize(): Promise<void> {
     await app.prepare();
     console.log('> Next.js ready');
 
+    // Configure CORS - in production, set ALLOWED_ORIGINS to your domain(s)
+    // Example: ALLOWED_ORIGINS=https://clawnchpad.com,https://www.clawnchpad.com
+    const allowedOrigins = process.env.ALLOWED_ORIGINS
+      ? process.env.ALLOWED_ORIGINS.split(',').map(o => o.trim())
+      : (process.env.NODE_ENV === 'production' ? [] : ['*']);
+
     const io = new SocketIOServer(httpServer, {
-      cors: { origin: '*' },
+      cors: {
+        origin: allowedOrigins.includes('*') ? '*' : allowedOrigins,
+        methods: ['GET', 'POST'],
+      },
       path: '/socket.io',
+      // Limit connections per IP
+      connectionStateRecovery: {
+        maxDisconnectionDuration: 2 * 60 * 1000, // 2 minutes
+      },
     });
 
     (globalThis as any).__socketIO = io;

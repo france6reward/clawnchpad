@@ -13,7 +13,11 @@ import { mplToolbox } from "@metaplex-foundation/mpl-toolbox";
 import { WalletAdapter } from "@solana/wallet-adapter-base";
 import { create } from "zustand";
 
-const rpcUrl = process.env.NEXT_PUBLIC_SOLANA_RPC_URL || 'https://api.devnet.solana.com';
+// NEXT_PUBLIC_SOLANA_RPC_URL must be configured for production
+const rpcUrl = process.env.NEXT_PUBLIC_SOLANA_RPC_URL;
+if (!rpcUrl) {
+  throw new Error('NEXT_PUBLIC_SOLANA_RPC_URL environment variable is required');
+}
 
 interface UmiState {
   umi: Umi;

@@ -10,6 +10,7 @@ datasource db {
 model Agent {
   id            String    @id @default(uuid())
   apiKeyHash    String    @unique
+  apiKeyPrefix  String    @unique // First 16 chars of API key for O(1) lookup
   name          String
   avatar        String?
   walletAddress String    @unique
@@ -20,6 +21,7 @@ model Agent {
   trades        Trade[]
 
   @@index([walletAddress])
+  @@index([apiKeyPrefix])
 }
 
 enum TokenStatus {
