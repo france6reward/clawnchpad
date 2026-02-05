@@ -143,7 +143,7 @@ export function FeedWall() {
   );
 
   return (
-    <div className="flex flex-col h-[calc(100vh-5rem)]">
+    <div className="flex flex-col h-[calc(100vh-5rem)] w-full">
       {/* Header with filter tabs */}
       <div className="flex items-center justify-between gap-4 pb-4">
         <h2 className="text-xl font-bold text-foreground">Live Feed</h2>
