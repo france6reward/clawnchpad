@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "postinstall": "prisma generate",
     "dev": "tsx src/server/index.ts",
     "build": "next build",
     "build:server": "esbuild src/server/index.ts --bundle --platform=node --target=node20 --format=cjs --outfile=dist/server.js --external:next --external:@prisma/client --external:.prisma/client",
